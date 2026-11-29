@@ -11,7 +11,7 @@ body{background:#302e2b;color:#fff;display:flex;align-items:center;justify-conte
 .s.mv::after{content:'';position:absolute;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.18)}
 .s.cap::after{content:'';position:absolute;inset:4px;border-radius:50%;border:6px solid rgba(0,0,0,.18)}
 .w{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 2px 3px rgba(0,0,0,.6)}.k{color:#222;text-shadow:0 1px 1px rgba(255,255,255,.3)}
-.co{position:absolute;font-size:11px;font-weight:700;opacity:.8}
+.pc{width:100%;height:100%;pointer-events:none;position:relative;z-index:1}.co{position:absolute;font-size:11px;font-weight:700;opacity:.8}
 .panel{width:240px;display:flex;flex-direction:column;gap:12px}
 h1{font-size:30px}
 #st{background:#262421;padding:12px;border-radius:6px;font-weight:600;min-height:46px}
@@ -24,7 +24,7 @@ a{color:#9fd36b;font-size:13px}
 <div class="panel">
 <h1>Chess</h1>
 <div id="st"></div>
-<label>Computer level <select id="lvl"><option value="1">Easy</option><option value="2" selected>Medium</option><option value="4">Hard</option></select></label>
+<label>Computer level <select id="lvl"><option value="0">Beginner</option><option value="5">Easy</option><option value="10" selected>Medium</option><option value="15">Hard</option><option value="20">Max</option></select></label>
 <label>Play as <select id="side"><option value="w">White</option><option value="b">Black</option></select></label>
 <button onclick="newGame()">New game</button>
 <button onclick="undo()" style="background:#3d3a36">Undo move</button>
@@ -81,7 +81,7 @@ const sqs=[];for(let i=0;i<64;i++){const d=document.createElement('div');d.oncli
 const name=i=>'abcdefgh'[i&7]+(8-(i>>3));
 function san(s,m){const p=s.b[m.f],t=low(p);if(m.cas)return m.t>m.f?'O-O':'O-O-O';let r=(t==='p'?'':t.toUpperCase());if(t==='p'&&(s.b[m.t]||m.ep))r+='abcdefgh'[m.f&7];if(s.b[m.t]||m.ep)r+='x';r+=name(m.t);if(m.pr)r+='=Q';const n=make(s,m);if(inCheck(n))r+=legal(n).length?'+':'#';return r}
 function render(){const ms=sel!==null?legal(S).filter(m=>m.f===sel):[];const chk=inCheck(S)?kingSq(S.b,S.w):-1;
-for(let v=0;v<64;v++){const i=flip?63-v:v,d=sqs[v],p=S.b[i];d.className='s '+(((i>>3)+(i&7))%2?'d':'l');d.innerHTML=p?`<span class="${isW(p)?'w':'k'}">${GLYPH[low(p)]}</span>`:'';
+for(let v=0;v<64;v++){const i=flip?63-v:v,d=sqs[v],p=S.b[i];d.className='s '+(((i>>3)+(i&7))%2?'d':'l');d.innerHTML=p?`<img class="pc" draggable="false" src="pieces/${isW(p)?'w':'b'}${p.toUpperCase()}.svg">`:'';
 if(i===sel)d.classList.add('sel');if(lastMv&&(i===lastMv.f||i===lastMv.t))d.classList.add('last');if(i===chk)d.classList.add('chk');
 const mm=ms.find(m=>m.t===i);if(mm)d.classList.add(S.b[i]||mm.ep?'cap':'mv');
 if((v&7)===0)d.innerHTML+=`<span class="co" style="top:3px;left:4px;color:${((i>>3)+(i&7))%2?'#ebecd0':'#779556'}">${8-(i>>3)}</span>`;
@@ -94,8 +94,16 @@ function play(m){sans.push(san(S,m));hist.push(S);S=make(S,m);lastMv=m;sel=null;
 function click(v){const i=flip?63-v:v;if(busy||S.w!==humanW())return;const p=S.b[i];
 if(sel!==null){const m=legal(S).find(m=>m.f===sel&&m.t===i);if(m){play(m);ai();return}}
 sel=(p&&isW(p)===S.w)?(sel===i?null:i):null;render()}
-function ai(){if(S.w===humanW()||!legal(S).length)return;busy=true;render();setTimeout(()=>{nodes=0;const m=best(S,+document.getElementById('lvl').value);busy=false;if(m)play(m);else render()},60)}
+let sf=null,sfCb=null,gameId=0;try{sf=new Worker('stockfish.js');sf.onmessage=e=>{const l=String(e.data);if(l.startsWith('bestmove')&&sfCb){const cb=sfCb;sfCb=null;cb(l.split(' ')[1])}};sf.postMessage('uci');sf.postMessage('isready')}catch(e){sf=null}
+function fen(s){let f='';for(let r=0;r<8;r++){let e=0;for(let c=0;c<8;c++){const p=s.b[r*8+c];if(!p)e++;else{if(e){f+=e;e=0}f+=p}}if(e)f+=e;if(r<7)f+='/'}
+const cs=['K','Q','k','q'].filter(k=>s.cs[k]).join('')||'-';return f+' '+(s.w?'w':'b')+' '+cs+' '+(s.ep>=0?name(s.ep):'-')+' 0 '+(1+(sans.length>>1))}
+function ai(){if(S.w===humanW()||!legal(S).length)return;busy=true;render();const lv=+document.getElementById('lvl').value,id=gameId;
+const done=m=>{if(id!==gameId)return;busy=false;if(m)play(m);else render()};
+if(sf){sfCb=u=>{const f=sqIdx(u.slice(0,2)),t=sqIdx(u.slice(2,4));done(legal(S).find(m=>m.f===f&&m.t===t)||best(S,2))};
+sf.postMessage('setoption name Skill Level value '+lv);sf.postMessage('position fen '+fen(S));sf.postMessage('go movetime '+(lv>=20?2000:lv>=15?1000:lv>=10?600:300)+(lv<5?' depth 2':''))}
+else setTimeout(()=>{nodes=0;done(best(S,lv>=15?4:lv>=5?2:1))},60)}
+const sqIdx=n=>(8-+n[1])*8+'abcdefgh'.indexOf(n[0]);
 function undo(){if(busy)return;let n=S.w===humanW()?2:1;while(n--&&hist.length){S=hist.pop();sans.pop()}lastMv=null;sel=null;render()}
-function newGame(){S=initial();hist=[];sans=[];lastMv=null;sel=null;flip=!humanW();render();ai()}
+function newGame(){gameId++;if(sfCb){sfCb=null;sf&&sf.postMessage('stop')}busy=false;S=initial();hist=[];sans=[];lastMv=null;sel=null;flip=!humanW();render();ai()}
 newGame();
 </script></body></html>
