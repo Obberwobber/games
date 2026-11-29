@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tetris</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,'Segoe UI',sans-serif}
+body{background:#10121f;color:#e6e8ff;display:flex;align-items:center;justify-content:center;min-height:100vh;gap:24px}
+canvas{background:#05060d;border:2px solid #2c3160;border-radius:6px}
+.side{display:flex;flex-direction:column;gap:14px;width:170px}
+.panel{background:#181b30;border-radius:8px;padding:10px}
+.panel h3{font-size:12px;letter-spacing:2px;color:#8b90c9;margin-bottom:6px}
+.big{font-size:24px;font-weight:800}
+p{font-size:12px;line-height:1.7;color:#a9add8}a{color:#7fd4ff}
+</style></head><body>
+<div class="side">
+<div class="panel"><h3>HOLD (C)</h3><canvas id="hold" width="120" height="80" style="border:0"></canvas></div>
+<div class="panel"><h3>SCORE</h3><div class="big" id="score">0</div></div>
+<div class="panel"><h3>LINES</h3><div class="big" id="lines">0</div></div>
+<div class="panel"><h3>LEVEL</h3><div class="big" id="level">1</div></div>
+</div>
+<canvas id="c" width="300" height="600"></canvas>
+<div class="side">
+<div class="panel"><h3>NEXT</h3><canvas id="next" width="120" height="240" style="border:0"></canvas></div>
+<div class="panel"><p>← → move<br>↓ soft drop<br>↑ / X rotate<br>Z rotate back<br>Space hard drop<br>C hold · P pause<br>Enter to start</p></div>
+<p><a href="./">← All games</a></p>
+</div>
+<script>
+const COLS=10,ROWS=20,S=30,cv=document.getElementById('c'),x=cv.getContext('2d');
+const SH={I:[[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],J:[[1,0,0],[1,1,1],[0,0,0]],L:[[0,0,1],[1,1,1],[0,0,0]],O:[[1,1],[1,1]],S:[[0,1,1],[1,1,0],[0,0,0]],T:[[0,1,0],[1,1,1],[0,0,0]],Z:[[1,1,0],[0,1,1],[0,0,0]]};
+const CL={I:'#31d6f5',J:'#3a63f0',L:'#f59a23',O:'#f5d523',S:'#4bd14b',T:'#a53ff0',Z:'#f03a4a'};
+let grid,cur,bag,queue,hold,canHold,score,lines,level,state='ready',dropT=0,last=0;
+const rot=m=>m[0].map((_,i)=>m.map(r=>r[i]).reverse()),rotL=m=>rot(rot(rot(m)));
+function nextType(){if(!bag.length){bag=Object.keys(SH);for(let i=bag.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[bag[i],bag[j]]=[bag[j],bag[i]]}}return bag.pop()}
+function spawn(t){const m=SH[t].map(r=>r.slice());return{t,m,x:(COLS-m[0].length)>>1,y:t=='I'?-1:0}}
+function reset(){grid=Array.from({length:ROWS},()=>Array(COLS).fill(null));bag=[];queue=[nextType(),nextType(),nextType()];hold=null;canHold=true;score=0;lines=0;level=1;cur=spawn(nextType());ui()}
+function fits(m,px,py){for(let r=0;r<m.length;r++)for(let c=0;c<m[r].length;c++)if(m[r][c]){const X=px+c,Y=py+r;if(X<0||X>=COLS||Y>=ROWS)return false;if(Y>=0&&grid[Y][X])return false}return true}
+function newPiece(){queue.push(nextType());cur=spawn(queue.shift());canHold=true;if(!fits(cur.m,cur.x,cur.y)){state='over'}}
+function lock(){cur.m.forEach((r,ri)=>r.forEach((v,ci)=>{if(v&&cur.y+ri>=0)grid[cur.y+ri][cur.x+ci]=cur.t}));
+let n=0;for(let r=ROWS-1;r>=0;r--)if(grid[r].every(v=>v)){grid.splice(r,1);grid.unshift(Array(COLS).fill(null));n++;r++}
+score+=[0,100,300,500,800][n]*level;lines+=n;level=1+(lines/10|0);ui();newPiece()}
+function move(dx,dy){if(fits(cur.m,cur.x+dx,cur.y+dy)){cur.x+=dx;cur.y+=dy;return true}return false}
+function turn(f){const m=f(cur.m);for(const k of[0,-1,1,-2,2])if(fits(m,cur.x+k,cur.y)){cur.m=m;cur.x+=k;return}}
+function hardDrop(){let d=0;while(move(0,1))d++;score+=d*2;lock()}
+function doHold(){if(!canHold)return;const t=cur.t;if(hold){cur=spawn(hold)}else newPiece();hold=t;canHold=false}
+function ui(){score_.textContent=score;lines_.textContent=lines;level_.textContent=level}
+const score_=document.getElementById('score'),lines_=document.getElementById('lines'),level_=document.getElementById('level');
+function cell(ctx,X,Y,col,s,alpha){ctx.globalAlpha=alpha||1;ctx.fillStyle=col;ctx.fillRect(X*s+1,Y*s+1,s-2,s-2);ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(X*s+1,Y*s+1,s-2,4);ctx.globalAlpha=1}
+function mini(id,types){const k=document.getElementById(id),g=k.getContext('2d');g.clearRect(0,0,k.width,k.height);types.forEach((t,i)=>{if(!t)return;const m=SH[t];const s=22,ox=(k.width-m[0].length*s)/2,oy=10+i*76;m.forEach((r,ri)=>r.forEach((v,ci)=>{if(v){g.fillStyle=CL[t];g.fillRect(ox+ci*s+1,oy+ri*s+1,s-2,s-2)}}))})}
+function draw(){x.fillStyle='#05060d';x.fillRect(0,0,300,600);x.strokeStyle='#11142a';for(let i=1;i<COLS;i++){x.beginPath();x.moveTo(i*S,0);x.lineTo(i*S,600);x.stroke()}for(let i=1;i<ROWS;i++){x.beginPath();x.moveTo(0,i*S);x.lineTo(300,i*S);x.stroke()}
+grid.forEach((r,ri)=>r.forEach((v,ci)=>{if(v)cell(x,ci,ri,CL[v],S)}));
+if(state!='ready'){let gy=cur.y;while(fits(cur.m,cur.x,gy+1))gy++;cur.m.forEach((r,ri)=>r.forEach((v,ci)=>{if(v){cell(x,cur.x+ci,gy+ri,CL[cur.t],S,.22);cell(x,cur.x+ci,cur.y+ri,CL[cur.t],S)}}))}
+mini('next',queue);mini('hold',[hold]);
+if(state!='play'){x.fillStyle='rgba(0,0,0,.6)';x.fillRect(0,0,300,600);x.fillStyle='#fff';x.textAlign='center';x.font='bold 34px sans-serif';x.fillText(state=='over'?'GAME OVER':state=='pause'?'PAUSED':'TETRIS',150,270);x.font='16px sans-serif';x.fillText(state=='pause'?'Press P to resume':'Press Enter or click to play',150,310)}}
+function loop(t){const dt=t-last;last=t;if(state=='play'){dropT+=dt;const sp=Math.max(70,800-(level-1)*70);if(dropT>sp){dropT=0;if(!move(0,1))lock()}}draw();requestAnimationFrame(loop)}
+function start(){if(state=='ready'||state=='over'){reset();state='play'}}
+addEventListener('keydown',e=>{const k=e.key;if(['ArrowLeft','ArrowRight','ArrowDown','ArrowUp',' '].includes(k))e.preventDefault();
+if(k=='Enter'){start();return}if(k=='p'||k=='P'){if(state=='play')state='pause';else if(state=='pause')state='play';return}
+if(state!='play')return;
+if(k=='ArrowLeft')move(-1,0);else if(k=='ArrowRight')move(1,0);else if(k=='ArrowDown'){if(move(0,1))score++;ui();dropT=0}
+else if(k=='ArrowUp'||k=='x'||k=='X')turn(rot);else if(k=='z'||k=='Z')turn(rotL);else if(k==' ')hardDrop();else if(k=='c'||k=='C')doHold()});
+cv.addEventListener('click',start);
+reset();requestAnimationFrame(loop);
+</script></body></html>

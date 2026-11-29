@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wordle</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Helvetica Neue',Arial,sans-serif}
+body{background:#121213;color:#fff;display:flex;flex-direction:column;align-items:center;min-height:100vh}
+header{width:100%;border-bottom:1px solid #3a3a3c;text-align:center;padding:10px;position:relative}
+h1{font-size:34px;letter-spacing:1px}
+header a{position:absolute;left:14px;top:20px;color:#818384;font-size:13px;text-decoration:none}
+header button{position:absolute;right:14px;top:16px}
+#grid{display:grid;grid-template-rows:repeat(6,62px);gap:6px;margin:24px 0}
+.row{display:grid;grid-template-columns:repeat(5,62px);gap:6px}
+.t{border:2px solid #3a3a3c;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:700;text-transform:uppercase}
+.t.f{border-color:#565758}.g{background:#538d4e;border-color:#538d4e!important}.y{background:#b59f3b;border-color:#b59f3b!important}.x{background:#3a3a3c;border-color:#3a3a3c!important}
+#kb{display:flex;flex-direction:column;gap:8px;align-items:center}
+.kr{display:flex;gap:6px}
+button{background:#818384;color:#fff;border:0;border-radius:4px;height:56px;min-width:42px;padding:0 10px;font-size:14px;font-weight:700;cursor:pointer;text-transform:uppercase}
+header button{height:30px;font-size:12px}
+#msg{position:fixed;top:80px;background:#fff;color:#000;padding:12px 18px;border-radius:6px;font-weight:700;display:none;z-index:9}
+</style></head><body>
+<header><a href="./">← All games</a><h1>Wordle</h1><button onclick="newGame()">New word</button></header>
+<div id="msg"></div>
+<div id="grid"></div>
+<div id="kb"></div>
+<script>
+const WORDS="about above actor acute adopt adult after again agent agree ahead alarm album alert alike alive allow alone along alter among anger angle angry apart apple apply arena argue arise array aside asset audio avoid award aware badly baker basic beach began begin being below bench birth black blade blame blank blast blind block blood board boost booth bound brain brand brave bread break breed brick brief bring broad broke brown brush build built buyer cabin cable candy carry catch cause chain chair chalk charm chart chase cheap check chess chest chief child china chose civil claim class clean clear click climb clock close cloud coach coast could count court cover crack craft crash crazy cream crime cross crowd crown curve cycle daily dance death delay depth dirty doubt dozen draft drama drawn dream dress drink drive dying eager early earth eight elite empty enemy enjoy enter entry equal error event every exact exist extra faith false fancy fault favor feast fence field fifth fifty fight final first flame flash fleet floor fluid focus force forth forum found frame frank fresh front frost fruit fully funny ghost giant given glass globe glory grace grade grain grand grant grape grass great green greet group grown guard guess guest guide habit happy heart heavy hello honey horse hotel house human humor ideal image index inner input issue jelly joint judge juice knife knock known label large laser later laugh layer learn least leave legal lemon level light limit lucky lunch magic major maker march match maybe mayor medal metal meter might minor minus mixed model money month moral motor mount mouse mouth movie music naked nerve never newly night noise north noted novel nurse ocean offer often olive onion order other ought outer owner paint panel paper party pasta peace pearl phase phone photo piano piece pilot pitch pizza place plain plane plant plate point pound power press price pride prime print prior prize proof proud prove queen quick quiet quite radio raise range rapid ratio reach ready realm relax reply rider ridge right rival river robot rocky roman rough round route royal rugby rural salad sauce scale scare scene scope score sense serve seven shade shake shall shape share shark sharp sheep sheet shelf shell shift shine shirt shock shoot short shout sight skill skirt sleep slice slide small smart smile smoke snake snack solid solve sorry sound south space spare speak speed spend spent spice spite split sport squad stack staff stage stair stake stand start state steam steel stick still stock stone stood store storm story stove strip stuck study stuff style sugar suite sunny super sweet swift sword table taste teach thank theme there thick thing think third those three throw thumb tiger tight timer tired title toast today token tooth topic total touch tough tower toxic track trade train treat trend trial tribe trick tried truck truly trust truth twice uncle under union unity until upper upset urban usage usual valid value video virus visit vital vivid vocal voice waste watch water wheel where which while white whole whose woman world worry worse worst worth would wound write wrong yield young youth zebra".split(' ');
+const grid=document.getElementById('grid'),kb=document.getElementById('kb'),tiles=[],keyEls={};let answer,row,col,done,guesses;
+for(let r=0;r<6;r++){const R=document.createElement('div');R.className='row';tiles.push([]);for(let c=0;c<5;c++){const T=document.createElement('div');T.className='t';R.appendChild(T);tiles[r].push(T)}grid.appendChild(R)}
+['qwertyuiop','asdfghjkl','+zxcvbnm-'].forEach(line=>{const R=document.createElement('div');R.className='kr';[...line].forEach(ch=>{const B=document.createElement('button');const k=ch=='+'?'Enter':ch=='-'?'Backspace':ch;B.textContent=ch=='+'?'Enter':ch=='-'?'⌫':ch;if(ch=='+'||ch=='-')B.style.minWidth='66px';B.onclick=()=>press(k);R.appendChild(B);if(ch.length==1&&ch>='a')keyEls[ch]=B});kb.appendChild(R)});
+function toast(t,ms){const m=document.getElementById('msg');m.textContent=t;m.style.display='block';clearTimeout(m._t);m._t=setTimeout(()=>m.style.display='none',ms||1600)}
+function newGame(){answer=WORDS[Math.random()*WORDS.length|0];row=0;col=0;done=false;guesses=[];tiles.flat().forEach(t=>{t.textContent='';t.className='t'});Object.values(keyEls).forEach(b=>b.style.background='');document.activeElement.blur&&document.activeElement.blur()}
+function press(k){if(done)return;if(k=='Enter')return submit();if(k=='Backspace'){if(col>0){col--;tiles[row][col].textContent='';tiles[row][col].className='t'}return}
+if(/^[a-z]$/i.test(k)&&col<5){tiles[row][col].textContent=k.toLowerCase();tiles[row][col].className='t f';col++}}
+function submit(){if(col<5){toast('Not enough letters');return}const g=tiles[row].map(t=>t.textContent).join('');
+const res=Array(5).fill('x'),pool={};for(let i=0;i<5;i++){if(g[i]==answer[i])res[i]='g';else pool[answer[i]]=(pool[answer[i]]||0)+1}
+for(let i=0;i<5;i++)if(res[i]!='g'&&pool[g[i]]){res[i]='y';pool[g[i]]--}
+const rank={x:1,y:2,g:3},kc={x:'#3a3a3c',y:'#b59f3b',g:'#538d4e'};
+res.forEach((r,i)=>setTimeout(()=>{tiles[row-1][i].classList.add(r);const b=keyEls[g[i]];if(!b._r||rank[r]>b._r){b._r=rank[r];b.style.background=kc[r]}},i*180));
+Object.values(keyEls).forEach(b=>{if(!b.style.background)b._r=0});
+row++;col=0;setTimeout(()=>{if(g==answer){done=true;toast(['Genius!','Magnificent!','Impressive!','Splendid!','Great!','Phew!'][row-1],3000)}else if(row==6){done=true;toast('The word was '+answer.toUpperCase(),5000)}},1000)}
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(e.key=='Enter'||e.key=='Backspace'||/^[a-z]$/i.test(e.key)){e.preventDefault();press(e.key)}});
+newGame();
+</script></body></html>

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2048</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,'Segoe UI',sans-serif}
+body{background:#faf8ef;color:#776e65;display:flex;flex-direction:column;align-items:center;padding-top:30px;min-height:100vh}
+h1{font-size:56px;color:#776e65}
+.top{display:flex;gap:10px;align-items:center;margin:10px 0 16px}
+.box{background:#bbada0;color:#fff;padding:6px 16px;border-radius:6px;text-align:center;font-weight:700;min-width:80px}
+.box small{display:block;font-size:11px;color:#eee4da}
+button{background:#8f7a66;color:#fff;border:0;padding:10px 16px;border-radius:6px;font-weight:700;cursor:pointer;font-size:15px}
+#board{position:relative;background:#bbada0;border-radius:8px;padding:10px;display:grid;grid-template-columns:repeat(4,90px);grid-gap:10px}
+.c{width:90px;height:90px;border-radius:5px;background:rgba(238,228,218,.35);display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:800}
+#over{position:absolute;inset:0;background:rgba(238,228,218,.75);display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;font-size:40px;font-weight:800;border-radius:8px}
+p{margin-top:16px;font-size:14px}
+a{color:#8f7a66}
+</style></head><body>
+<h1>2048</h1>
+<div class="top"><div class="box"><small>SCORE</small><span id="score">0</span></div><div class="box"><small>BEST</small><span id="best">0</span></div><button onclick="newGame()">New Game</button></div>
+<div id="board"><div id="over"><span id="overText">Game over!</span><button onclick="newGame()">Try again</button></div></div>
+<p>Use the <b>arrow keys</b> or <b>WASD</b> (or swipe) to join the tiles and reach <b>2048</b>. <a href="./">← All games</a></p>
+<script>
+const COL={2:['#eee4da','#776e65'],4:['#ede0c8','#776e65'],8:['#f2b179','#fff'],16:['#f59563','#fff'],32:['#f67c5f','#fff'],64:['#f65e3b','#fff'],128:['#edcf72','#fff'],256:['#edcc61','#fff'],512:['#edc850','#fff'],1024:['#edc53f','#fff'],2048:['#edc22e','#fff']};
+let g,score,won,best=+localStorage.best2048||0;
+const board=document.getElementById('board'),cells=[];
+for(let i=0;i<16;i++){const d=document.createElement('div');d.className='c';board.appendChild(d);cells.push(d)}
+function add(){const e=[];for(let i=0;i<16;i++)if(!g[i])e.push(i);if(e.length)g[e[Math.random()*e.length|0]]=Math.random()<.9?2:4}
+function newGame(){g=Array(16).fill(0);score=0;won=false;add();add();document.getElementById('over').style.display='none';draw()}
+function draw(){for(let i=0;i<16;i++){const v=g[i],c=cells[i];c.textContent=v||'';const k=COL[v]||['#3c3a32','#fff'];c.style.background=v?k[0]:'';c.style.color=k[1];c.style.fontSize=v>=1024?'28px':v>=128?'32px':'38px'}
+document.getElementById('score').textContent=score;if(score>best){best=score;localStorage.best2048=best}document.getElementById('best').textContent=best}
+function slide(row){let r=row.filter(x=>x);for(let i=0;i<r.length-1;i++)if(r[i]==r[i+1]){r[i]*=2;score+=r[i];if(r[i]==2048&&!won){won=true;setTimeout(()=>show('You win!'),200)}r.splice(i+1,1)}while(r.length<4)r.push(0);return r}
+function move(dir){const old=g.join();for(let a=0;a<4;a++){let idx=[];for(let b=0;b<4;b++)idx.push(dir==0?a*4+b:dir==1?a*4+3-b:dir==2?b*4+a:(3-b)*4+a);const r=slide(idx.map(i=>g[i]));idx.forEach((i,k)=>g[i]=r[k])}
+if(g.join()!=old){add();draw();if(dead())show('Game over!')}}
+function dead(){for(let i=0;i<16;i++){if(!g[i])return false;if(i%4<3&&g[i]==g[i+1])return false;if(i<12&&g[i]==g[i+4])return false}return true}
+function show(t){document.getElementById('overText').textContent=t;document.getElementById('over').style.display='flex'}
+addEventListener('keydown',e=>{const k={ArrowLeft:0,a:0,ArrowRight:1,d:1,ArrowUp:2,w:2,ArrowDown:3,s:3}[e.key];if(k!==undefined){e.preventDefault();move(k)}});
+let sx,sy;addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY});
+addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.max(Math.abs(dx),Math.abs(dy))<30)return;move(Math.abs(dx)>Math.abs(dy)?(dx<0?0:1):(dy<0?2:3))});
+newGame();
+</script></body></html>

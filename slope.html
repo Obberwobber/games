@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Slope</title>
+<style>
+*{margin:0;padding:0;font-family:-apple-system,'Segoe UI',sans-serif}
+body{background:#000;overflow:hidden;color:#fff}
+canvas{display:block}
+#hud{position:fixed;top:14px;left:18px;font:700 22px monospace;color:#3dff6e;text-shadow:0 0 8px #3dff6e}
+#back{position:fixed;bottom:12px;left:18px;font-size:13px;color:#7fd4ff}
+</style></head><body>
+<canvas id="c"></canvas><div id="hud"></div><a id="back" href="./">← All games</a>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d'),hud=document.getElementById('hud');
+let W,H;function rs(){W=c.width=innerWidth;H=c.height=innerHeight}rs();addEventListener('resize',rs);
+const L=2,VIEW=60;let rows,dist,px,py,vy,speed,state,best=+localStorage.bestSlope||0,camX,keys={},t=0;
+function hash(n){n=Math.sin(n*127.1+311.7)*43758.5453;return n-Math.floor(n)}
+function row(i){if(rows.has(i))return rows.get(i);
+const cx=3.2*Math.sin(i/23)+2*Math.sin(i/9.7)+1.2*Math.sin(i/4.3),diff=Math.min(1,i/400);
+let cols=5;if(i>40&&hash(i*.37)<.25*diff)cols=3;else if(hash(i*.91)<.3)cols=4;
+const r={cx,cols,hole:new Set(),red:new Set()},prev=rows.get(i-1);
+if(i>25&&!(prev&&(prev.hole.size||prev.red.size))){
+if(hash(i*1.7)<.10+.12*diff){const k=hash(i*2.3)*cols|0;r.hole.add(k);if(cols>3&&hash(i*3.1)<.4*diff)r.hole.add((k+2)%cols)}
+else if(hash(i*4.1)<.08+.1*diff)r.red.add(hash(i*5.3)*cols|0)}
+rows.set(i,r);return r}
+function reset(){rows=new Map();dist=0;px=row(0).cx;py=0;vy=0;speed=.22;camX=px;state='ready'}
+function proj(X,Y,Z){const dz=Z-(dist-4);const f=H*.9;return[W/2+(X-camX)*f/dz,H*.36-(Y-2.2)*f/dz]}
+function quad(a,b,cc,d,fill,stroke){x.beginPath();x.moveTo(...a);x.lineTo(...b);x.lineTo(...cc);x.lineTo(...d);x.closePath();if(fill){x.fillStyle=fill;x.fill()}if(stroke){x.strokeStyle=stroke;x.stroke()}}
+function tileAt(z,X){const i=Math.floor(z/L),r=row(i),left=r.cx-r.cols/2,k=Math.floor(X-left);if(k<0||k>=r.cols||r.hole.has(k))return 'none';return r.red.has(k)?'red':'ok'}
+function update(){t++;if(state=='ready'){dist+=.05;px=row(Math.floor(dist/L)).cx;camX=px;return}
+if(state=='play'||state=='fall'){dist+=speed;if(state=='play')speed=Math.min(.75,speed+.00012);
+const s=.06+speed*.12;if(keys.l)px-=s;if(keys.r)px+=s;
+if(state=='play'){const tl=tileAt(dist+.4,px);if(tl=='red'){state='dead';end()}else if(tl=='none'){state='fall';vy=0}}
+else{vy-=.03;py+=vy;if(py<-6){state='dead';end()}}}
+camX+=(px-camX)*.12}
+function end(){const s=Math.floor(dist/2);if(s>best){best=s;localStorage.bestSlope=best}}
+function draw(){const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#000');g.addColorStop(1,'#03150a');x.fillStyle=g;x.fillRect(0,0,W,H);
+x.strokeStyle='rgba(61,255,110,.08)';for(let i=-20;i<20;i++){x.beginPath();x.moveTo(W/2+i*80,H*.36);x.lineTo(W/2+i*800,H);x.stroke()}
+const i0=Math.floor((dist-3.5)/L),i1=Math.floor((dist+VIEW)/L);x.lineWidth=1.5;
+for(let i=i1;i>=i0;i--){const r=row(i),z0=Math.max(i*L,dist-3.5),z1=(i+1)*L;if(z1<=z0)continue;const left=r.cx-r.cols/2,fade=Math.max(0,1-(i*L-dist)/VIEW);
+for(let k=0;k<r.cols;k++){if(r.hole.has(k))continue;const X0=left+k,X1=X0+1;
+const a=proj(X0,0,z0),b=proj(X1,0,z0),cc=proj(X1,0,z1),d=proj(X0,0,z1);
+quad(a,b,cc,d,`rgba(8,22,12,${.9*fade+.1})`,`rgba(61,255,110,${fade})`);
+if(r.red.has(k)){const h=.9,zc=(z0+z1)/2,e=proj(X0+.15,0,zc),f2=proj(X1-.15,0,zc),g2=proj(X1-.15,h,zc),hh=proj(X0+.15,h,zc);
+const tp=proj(X0+.15,h,z1-.2),tq=proj(X1-.15,h,z1-.2);quad(hh,g2,tq,tp,'#a00010','#ff3050');quad(e,f2,g2,hh,'#ff1a3a','#ff6070')}}}
+const bz=dist+.4,[bx,by]=proj(px,py+.35,bz),rad=Math.max(4,H*.9*.35/4.4);
+if(state!='dead'||py>-6){const bg=x.createRadialGradient(bx-rad*.35,by-rad*.35,rad*.1,bx,by,rad);bg.addColorStop(0,'#c6ffd3');bg.addColorStop(1,'#14a83d');x.fillStyle=bg;x.shadowColor='#3dff6e';x.shadowBlur=20;x.beginPath();x.arc(bx,by,rad,0,7);x.fill();x.shadowBlur=0}
+hud.textContent=state=='ready'?'':'SCORE '+Math.floor(dist/2)+'   BEST '+best;
+x.textAlign='center';x.fillStyle='#fff';
+if(state=='ready'){x.font='bold 64px monospace';x.fillStyle='#3dff6e';x.shadowColor='#3dff6e';x.shadowBlur=20;x.fillText('SLOPE',W/2,H*.2);x.shadowBlur=0;x.fillStyle='#fff';x.font='20px monospace';x.fillText('← → or A / D to steer · press Space or click to start',W/2,H*.2+44);x.fillText('Avoid the gaps and the red blocks',W/2,H*.2+74)}
+if(state=='dead'){x.font='bold 54px monospace';x.fillStyle='#ff3050';x.fillText('GAME OVER',W/2,H*.22);x.fillStyle='#fff';x.font='22px monospace';x.fillText('Score '+Math.floor(dist/2)+' · Best '+best,W/2,H*.22+44);x.fillText('Press Space or click to play again',W/2,H*.22+78)}}
+function loop(){update();draw();requestAnimationFrame(loop)}
+function go(){if(state=='ready')state='play';else if(state=='dead'){reset();state='play'}}
+addEventListener('keydown',e=>{if(e.key=='ArrowLeft'||e.key=='a')keys.l=1;if(e.key=='ArrowRight'||e.key=='d')keys.r=1;if(e.key==' '){e.preventDefault();go()}});
+addEventListener('keyup',e=>{if(e.key=='ArrowLeft'||e.key=='a')keys.l=0;if(e.key=='ArrowRight'||e.key=='d')keys.r=0});
+c.addEventListener('pointerdown',e=>{if(state!='play'){go();return}if(e.clientX<W/2)keys.l=1;else keys.r=1});
+addEventListener('pointerup',()=>{keys.l=keys.r=0});
+reset();loop();
+</script></body></html>
