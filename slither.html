@@ -1,0 +1,68 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Slither</title>
+<style>*{margin:0;box-sizing:border-box}body{overflow:hidden;background:#161c22;font-family:Arial,sans-serif;color:#fff}canvas{display:block}
+#menu{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(#1f2a33,#0d1115)}
+#menu h1{font-size:70px;color:#9f6;text-shadow:0 0 20px #4f4;letter-spacing:2px;margin-bottom:24px}
+input{width:280px;padding:12px 18px;border-radius:30px;border:0;background:#4a5a6a;color:#fff;font-size:18px;text-align:center;margin-bottom:14px;outline:0}
+button{padding:12px 50px;border-radius:30px;border:0;background:linear-gradient(#5f5,#2a2);color:#fff;font-size:22px;cursor:pointer;box-shadow:0 0 18px #3c3}
+#menu p{color:#889;margin-top:16px;font-size:14px}#last{color:#fc8!important;font-size:18px!important}
+#lb{position:fixed;top:8px;right:12px;font-size:13px;text-align:right;line-height:1.5;opacity:.9}#lb b{display:block;font-size:17px;margin-bottom:2px}
+#len{position:fixed;left:14px;bottom:12px;font-size:15px;color:#ddd}#len b{color:#fff;font-size:18px}
+#map{position:fixed;right:14px;bottom:14px;width:110px;height:110px;border-radius:50%;background:rgba(80,90,110,.35);border:1px solid #556}
+</style></head><body><canvas id="c"></canvas><div id="lb"></div><div id="len"></div><canvas id="map" width="110" height="110"></canvas>
+<div id="menu"><h1>slither</h1><input id="nick" placeholder="Nickname" maxlength="16"><button id="play">Play</button><p id="last"></p><p>Steer with the mouse · Hold click or Space to boost</p></div>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d'),mp=document.getElementById('map').getContext('2d'),R=3000;let vw,vh;
+function rs(){vw=cv.width=innerWidth;vh=cv.height=innerHeight}rs();onresize=rs;
+const HUES=[0,30,55,90,140,180,200,230,270,300,330],rnd=a=>Math.random()*a;
+const NAMES=['Slinky','Noodle','Danger','Python','ZigZag','Viper','Big Boi','Fang','Wormy','Mamba','Kaa','Hiss','Spaghetti','Rope','Twisty','Cobra','Lil snek','Boa','Rattler'];
+let orbs=[],snakes=[],me=null,mouse={x:1,y:0},boost=false,cam={x:0,y:0,z:1},alive=false,best=+localStorage.slitherBest||0;
+function inArena(px,py){return px*px+py*py<R*R}
+function addOrb(px,py,v,h){if(px===undefined){const a=rnd(6.283),d=Math.sqrt(rnd(1))*R*.98;px=Math.cos(a)*d;py=Math.sin(a)*d}orbs.push({x:px,y:py,v:v||1+rnd(2),h:h??HUES[rnd(HUES.length)|0],p:rnd(6.28)})}
+for(let i=0;i<2500;i++)addOrb();
+function mkSnake(name,bot){let a=rnd(6.283),d=rnd(R*.7),px=Math.cos(a)*d,py=Math.sin(a)*d;const s={name,bot,h:HUES[rnd(HUES.length)|0],ang:rnd(6.283),want:0,pts:[],len:bot?10+rnd(rnd(1)<.3?250:60):10,score:0,think:0,boostT:0};s.want=s.ang;for(let i=0;i<s.len*2;i++)s.pts.push({x:px-Math.cos(s.ang)*i*4,y:py-Math.sin(s.ang)*i*4});return s}
+const width=s=>6+Math.min(26,Math.sqrt(s.len)*1.6);
+for(let i=0;i<18;i++)snakes.push(mkSnake(NAMES[i],true));
+function bot(s){if(--s.think>0)return;s.think=6+rnd(8);const h=s.pts[0];s.boostT=0;
+ const dc=Math.hypot(h.x,h.y);if(dc>R*.88){s.want=Math.atan2(-h.y,-h.x);return}
+ for(const o of snakes){if(o===s)continue;for(let i=0;i<o.pts.length;i+=4){const p=o.pts[i],d=Math.hypot(p.x-h.x,p.y-h.y);if(d<width(o)+90){const a=Math.atan2(p.y-h.y,p.x-h.x);let df=((a-s.ang+9.42)%6.283)-3.14;if(Math.abs(df)<1.4){s.want=s.ang-Math.sign(df)*1.6;if(rnd(1)<.3)s.boostT=1;return}}}}
+ let bo=null,bd=1e9;for(let i=0;i<orbs.length;i+=2){const o=orbs[i],d=(o.x-h.x)**2+(o.y-h.y)**2;if(d<bd){bd=d;bo=o}}if(bo)s.want=Math.atan2(bo.y-h.y,bo.x-h.x)+(rnd(1)-.5)*.4}
+function kill(s){for(let i=0;i<s.pts.length;i+=3){const p=s.pts[i];addOrb(p.x+rnd(10)-5,p.y+rnd(10)-5,3+rnd(4)+s.len/60,s.h)}s.dead=1;if(s===me)over()}
+function over(){alive=false;const L=Math.floor(me.len*10);best=Math.max(best,L);localStorage.slitherBest=best;document.getElementById('last').textContent='Your final length was '+L+' · Best: '+best;setTimeout(()=>document.getElementById('menu').style.display='flex',1200)}
+function step(){
+ if(alive){me.want=Math.atan2(mouse.y,mouse.x);me.boostT=boost}
+ for(const s of snakes){if(s.dead)continue;if(s.bot)bot(s);
+  let df=((s.want-s.ang+9.42478)%6.28318)-3.14159;const tr=.09*Math.max(.35,1-s.len/900);s.ang+=Math.max(-tr,Math.min(tr,df));
+  const bst=s.boostT&&s.len>12,v=bst?8.2:3.9,h=s.pts[0];
+  for(let k=0,n=bst?2:1;k<n;k++){h.x+=Math.cos(s.ang)*v/n;h.y+=Math.sin(s.ang)*v/n;if(Math.hypot(h.x-s.pts[1].x,h.y-s.pts[1].y)>=4)s.pts.splice(1,0,{x:h.x,y:h.y})}const nh=h;
+  if(bst){s.len-=.08;if(rnd(1)<.25){const t=s.pts[s.pts.length-1];addOrb(t.x,t.y,1.5,s.h)}}s.boosting=bst;
+  const want=Math.max(4,Math.floor(s.len*2));if(s.pts.length>want)s.pts.length=want;
+  const W=width(s);for(let i=orbs.length-1;i>=0;i--){const o=orbs[i];if(Math.abs(o.x-nh.x)<W+18&&Math.abs(o.y-nh.y)<W+18){const d=Math.hypot(o.x-nh.x,o.y-nh.y);if(d<W+16){if(d<W+4){s.len+=o.v*.2;orbs.splice(i,1)}else{o.x+=(nh.x-o.x)*.3;o.y+=(nh.y-o.y)*.3}}}}
+  if(!inArena(nh.x,nh.y))kill(s)}
+ for(const s of snakes){if(s.dead)continue;const h=s.pts[0],W=width(s)*.5;for(const o of snakes){if(o===s||o.dead)continue;const OW=width(o)*.5;const p0=o.pts[0];if(Math.abs(p0.x-h.x)>o.pts.length*5+200&&Math.abs(p0.y-h.y)>o.pts.length*5+200)continue;
+  for(let i=0;i<o.pts.length;i+=2){const p=o.pts[i];if((p.x-h.x)**2+(p.y-h.y)**2<(W+OW)**2){kill(s);break}}if(s.dead)break}}
+ snakes=snakes.filter(s=>!s.dead||s===me);for(let i=snakes.filter(s=>s.bot).length;i<18;i++)snakes.push(mkSnake(NAMES[rnd(NAMES.length)|0],true));
+ if(orbs.length<2500)for(let i=0;i<10;i++)addOrb();if(orbs.length>4500)orbs.splice(0,orbs.length-4500)}
+function drawSnake(s,t){const W=width(s),pts=s.pts;const col=(l,a)=>'hsla('+s.h+',95%,'+l+'%,'+(a??1)+')';
+ if(s.boosting){x.shadowColor=col(60);x.shadowBlur=25}
+ for(let i=pts.length-1;i>=0;i--){const p=pts[i],stripe=Math.floor(i/6)%2,sh=1-.12*Math.sin(i*.7-t*.01*(s.boosting?2:0));x.beginPath();x.arc(p.x,p.y,W*(i>pts.length-6?.6+.08*(pts.length-i):1),0,6.283);const g=x.createRadialGradient(p.x-W*.25,p.y-W*.25,W*.1,p.x,p.y,W);g.addColorStop(0,col(stripe?72:64));g.addColorStop(1,col(stripe?42:34));x.fillStyle=g;x.fill()}
+ x.shadowBlur=0;const h=pts[0],a=s.ang;for(const sd of[-1,1]){const ex=h.x+Math.cos(a)*W*.35+Math.cos(a+1.57)*sd*W*.45,ey=h.y+Math.sin(a)*W*.35+Math.sin(a+1.57)*sd*W*.45;x.beginPath();x.arc(ex,ey,W*.36,0,6.283);x.fillStyle='#fff';x.fill();const la=s===me?Math.atan2(mouse.y,mouse.x):a;x.beginPath();x.arc(ex+Math.cos(la)*W*.15,ey+Math.sin(la)*W*.15,W*.2,0,6.283);x.fillStyle='#111';x.fill()}
+ if(s!==me&&s.name){x.fillStyle='rgba(255,255,255,.75)';x.font='bold 13px Arial';x.textAlign='center';x.fillText(s.name,h.x,h.y+W+22)}}
+const SPR={};function spr(h){if(SPR[h])return SPR[h];const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'hsla('+h+',100%,70%,.95)');gr.addColorStop(.3,'hsla('+h+',100%,55%,.5)');gr.addColorStop(1,'hsla('+h+',100%,50%,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);return SPR[h]=c}
+function draw(t){const tgt=me&&me.pts.length?me.pts[0]:{x:0,y:0};cam.x+=(tgt.x-cam.x)*.25;cam.y+=(tgt.y-cam.y)*.25;const tz=(me?Math.max(.45,1-Math.min(.55,(me.len-10)/1500)):1)*Math.min(1.2,Math.max(vw,vh)/1300);cam.z+=(tz-cam.z)*.05;
+ x.setTransform(1,0,0,1,0,0);x.fillStyle='#161c22';x.fillRect(0,0,vw,vh);x.setTransform(cam.z,0,0,cam.z,vw/2-cam.x*cam.z,vh/2-cam.y*cam.z);
+ const L=cam.x-vw/2/cam.z,T=cam.y-vh/2/cam.z,RR=cam.x+vw/2/cam.z,B=cam.y+vh/2/cam.z,hs=30,hw=hs*1.732;
+ x.save();x.beginPath();x.arc(0,0,R,0,6.283);x.clip();x.strokeStyle='#232c35';x.lineWidth=3;x.fillStyle='#1b232b';
+ for(let row=Math.floor(T/(hs*1.5))-1;row*hs*1.5<B+hs;row++)for(let col=Math.floor(L/hw)-1;col*hw<RR+hw;col++){const cx=col*hw+(row&1?hw/2:0),cy=row*hs*1.5;x.beginPath();for(let k=0;k<6;k++){const an=Math.PI/3*k+Math.PI/6;x.lineTo(cx+Math.cos(an)*hs*.92,cy+Math.sin(an)*hs*.92)}x.closePath();x.fill();x.stroke()}x.restore();
+ x.beginPath();x.arc(0,0,R,0,6.283);x.lineWidth=40;x.strokeStyle='rgba(200,30,30,.35)';x.stroke();
+ x.globalCompositeOperation='lighter';for(const o of orbs){if(o.x<L-20||o.x>RR+20||o.y<T-20||o.y>B+20)continue;const rr=(3+o.v*1.2)*3*(1+.25*Math.sin(t*.004+o.p));x.drawImage(spr(o.h),o.x-rr,o.y-rr,rr*2,rr*2)}x.globalCompositeOperation='source-over';
+ for(const s of[...snakes].sort((a,b)=>a.len-b.len))if(!s.dead){const p=s.pts[0];if(p.x>L-800&&p.x<RR+800&&p.y>T-800&&p.y<B+800||s===me)drawSnake(s,t)}
+ const rk=snakes.filter(s=>!s.dead).sort((a,b)=>b.len-a.len);let h='<b>Leaderboard</b>';rk.slice(0,10).forEach((s,i)=>h+='<div style="color:hsl('+s.h+',90%,70%)">#'+(i+1)+' '+(s.name||'Anonymous').replace(/</g,'')+' &nbsp;'+Math.floor(s.len*10)+'</div>');document.getElementById('lb').innerHTML=h;
+ if(alive){const i=rk.indexOf(me)+1;document.getElementById('len').innerHTML='Your length: <b>'+Math.floor(me.len*10)+'</b> &nbsp; of '+rk.length+' your rank is '+i}
+ mp.clearRect(0,0,110,110);for(const s of rk){if(s.len>40||s===me){const p=s.pts[0];mp.fillStyle=s===me?'#fff':'rgba(255,255,255,.35)';mp.beginPath();mp.arc(55+p.x/R*52,55+p.y/R*52,s===me?3:1.5,0,6.283);mp.fill()}}}
+let acc=0,lt=performance.now();function loop(t){acc+=Math.min(200,t-lt);lt=t;while(acc>=1000/60){step();acc-=1000/60}draw(t);requestAnimationFrame(loop)}requestAnimationFrame(loop);
+onmousemove=e=>{mouse.x=e.clientX-vw/2;mouse.y=e.clientY-vh/2};onmousedown=()=>boost=true;onmouseup=()=>boost=false;
+ontouchstart=ontouchmove=e=>{mouse.x=e.touches[0].clientX-vw/2;mouse.y=e.touches[0].clientY-vh/2;boost=e.touches.length>1};
+onkeydown=e=>{if(e.code==='Space'||e.code==='ArrowUp'){boost=true;e.preventDefault()}};onkeyup=e=>{if(e.code==='Space'||e.code==='ArrowUp')boost=false};
+document.getElementById('play').onclick=e=>{e.stopPropagation();snakes=snakes.filter(s=>s!==me);me=mkSnake(document.getElementById('nick').value.trim(),false);for(let k=0;k<40;k++){const h=me.pts[0];if(snakes.every(o=>o.pts.every((p,i)=>i%5||Math.hypot(p.x-h.x,p.y-h.y)>500)))break;const n=mkSnake('',false);me.pts=n.pts;me.ang=me.want=n.ang}me.name=document.getElementById('nick').value.trim();snakes.push(me);alive=true;boost=false;document.getElementById('menu').style.display='none'};
+document.getElementById('nick').onkeydown=e=>{if(e.key==='Enter')document.getElementById('play').click()};
+</script></body></html>

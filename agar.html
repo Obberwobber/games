@@ -1,0 +1,75 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Agar</title>
+<style>*{margin:0;box-sizing:border-box}body{overflow:hidden;font-family:Ubuntu,Arial,sans-serif;background:#f2fbff}canvas{display:block}
+#menu{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45)}
+#box{background:#fff;border-radius:10px;padding:26px;width:320px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+#box h1{font-size:44px;color:#333;margin-bottom:14px}#box h1 span{color:#3a8}
+input{width:100%;padding:10px;font-size:16px;border:1px solid #ccc;border-radius:5px;margin-bottom:10px}
+button{width:100%;padding:11px;font-size:18px;border:0;border-radius:5px;background:#54c800;color:#fff;cursor:pointer}
+#box p{font-size:12px;color:#777;margin-top:12px;line-height:1.5}
+#lb{position:fixed;top:10px;right:10px;background:rgba(0,0,0,.4);color:#fff;padding:10px 14px;border-radius:4px;width:200px;font-size:15px}
+#lb h3{text-align:center;font-size:22px;margin-bottom:6px}#lb .me{color:#ffaaaa}
+#sc{position:fixed;left:10px;bottom:10px;background:rgba(0,0,0,.4);color:#fff;padding:6px 12px;border-radius:4px;font-size:18px}
+</style></head><body><canvas id="c"></canvas>
+<div id="lb"><h3>Leaderboard</h3><div id="lbl"></div></div><div id="sc">Score: 0</div>
+<div id="menu"><div id="box"><h1>Agar<span>.</span></h1><input id="nick" placeholder="Nickname" maxlength="15"><button id="play">Play</button>
+<p>Move with the mouse · Space: split · W: eject mass<br>Eat smaller cells, avoid bigger ones. Viruses split big cells.</p><p id="last"></p></div></div>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d'),W=4500,H=4500;let vw,vh;
+function rs(){vw=cv.width=innerWidth;vh=cv.height=innerHeight}rs();onresize=rs;
+const COLS=['#ff4d4d','#ff9f1a','#ffe11a','#7dff1a','#1aff9f','#1ae1ff','#1a6bff','#9f1aff','#ff1ae1','#ff6b9f'];
+const NAMES=['Bob','xX_Pro_Xx','Earth','Doge','Mars','cell','pizza','Moon','ninja','N00b','Sweden','?','nom nom','RIP','Blob','Tiny','King','Sir Eatalot','Vortex','Pluto','Ghost','Kraken'];
+const r=a=>Math.random()*a,rad=m=>Math.sqrt(m*100/Math.PI)*1,spd=m=>2.2*Math.pow(m,-0.44)*6;
+let food=[],viruses=[],ejects=[],players=[],me=null,mouse={x:0,y:0},cam={x:W/2,y:H/2,z:1},alive=false,best=+localStorage.agarBest||0,t0;
+function addFood(){food.push({x:r(W),y:r(H),c:COLS[r(10)|0],m:1})}
+for(let i=0;i<1800;i++)addFood();
+for(let i=0;i<22;i++)viruses.push({x:r(W),y:r(H),m:100,fed:0});
+function mkPlayer(name,bot){const p={name,bot,col:COLS[r(10)|0],cells:[],tx:0,ty:0,think:0};const m=bot?10+r(r(1)<.3?400:60):10;p.cells.push({x:200+r(W-400),y:200+r(H-400),m,vx:0,vy:0,merge:0});return p}
+for(let i=0;i<20;i++)players.push(mkPlayer(NAMES[i],true));
+function mass(p){return p.cells.reduce((s,c)=>s+c.m,0)}
+function center(p){let sx=0,sy=0,sm=0;for(const c of p.cells){sx+=c.x*c.m;sy+=c.y*c.m;sm+=c.m}return{x:sx/sm,y:sy/sm}}
+function split(p){if(p.cells.length>=16)return;const add=[];for(const c of p.cells){if(c.m<36||p.cells.length+add.length>=16)continue;const a=Math.atan2(p.ty-c.y,p.tx-c.x)||0;c.m/=2;const n={x:c.x,y:c.y,m:c.m,vx:Math.cos(a)*28,vy:Math.sin(a)*28,merge:30*(1+c.m/60)};c.merge=n.merge;add.push(n)}p.cells.push(...add)}
+function eject(p){for(const c of p.cells){if(c.m<35)continue;const a=Math.atan2(p.ty-c.y,p.tx-c.x);c.m-=16;const R=rad(c.m);ejects.push({x:c.x+Math.cos(a)*R,y:c.y+Math.sin(a)*R,vx:Math.cos(a)*24,vy:Math.sin(a)*24,m:13,c:p.col})}}
+function popVirus(p,c){const pieces=Math.min(16-p.cells.length,Math.floor(c.m/20));if(pieces<1)return;c.m/=2;const each=c.m/pieces;for(let i=0;i<pieces;i++){const a=r(6.283);p.cells.push({x:c.x,y:c.y,m:each,vx:Math.cos(a)*18,vy:Math.sin(a)*18,merge:30*(1+each/60)})}c.m=c.m;c.merge=40}
+function botAI(p){if(--p.think>0)return;p.think=10+r(15);const ce=center(p),m0=Math.min(...p.cells.map(c=>c.m));let tx=null,ty=null,fx=0,fy=0,bd=1e9;
+for(const q of players){if(q===p||!q.cells.length)continue;for(const c of q.cells){const d=Math.hypot(c.x-ce.x,c.y-ce.y);if(c.m>m0*1.25&&d<rad(c.m)+500){fx-=(c.x-ce.x)/d*(600-d);fy-=(c.y-ce.y)/d*(600-d)}else if(c.m*1.25<m0&&d<bd&&d<800){bd=d;tx=c.x;ty=c.y;if(d<rad(m0)*3&&m0>c.m*2.6&&p.cells.length<4&&r(1)<.3)p.splitNext=1}}}
+if(fx||fy){p.tx=ce.x+fx;p.ty=ce.y+fy;return}if(tx!==null){p.tx=tx;p.ty=ty;if(p.splitNext){p.splitNext=0;split(p)}return}
+let bf=null;bd=1e9;for(let i=0;i<food.length;i+=3){const f=food[i],d=(f.x-ce.x)**2+(f.y-ce.y)**2;if(d<bd){bd=d;bf=f}}if(bf){p.tx=bf.x;p.ty=bf.y}}
+function step(){
+ if(alive){const ce=center(me);me.tx=ce.x+(mouse.x-vw/2)/cam.z;me.ty=ce.y+(mouse.y-vh/2)/cam.z}
+ for(const p of players){if(p.bot)botAI(p);
+  for(const c of p.cells){const dx=p.tx-c.x,dy=p.ty-c.y,d=Math.hypot(dx,dy),s=spd(c.m)*Math.min(1,d/40);if(d>0){c.x+=dx/d*s;c.y+=dy/d*s}c.x+=c.vx;c.y+=c.vy;c.vx*=.88;c.vy*=.88;if(c.merge>0)c.merge-=1/6;
+   c.m-=c.m*0.00002*Math.max(0,c.m-200)/20;const R=rad(c.m);c.x=Math.max(R*.5,Math.min(W-R*.5,c.x));c.y=Math.max(R*.5,Math.min(H-R*.5,c.y))}
+  for(let i=0;i<p.cells.length;i++)for(let j=i+1;j<p.cells.length;j++){const a=p.cells[i],b=p.cells[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1,R=rad(a.m)+rad(b.m);
+   if(a.merge<=0&&b.merge<=0){if(d<Math.max(rad(a.m),rad(b.m))){a.m+=b.m;a.x=(a.x*a.m+b.x*b.m)/(a.m+b.m)||a.x;p.cells.splice(j,1);j--}}else if(d<R){const o=(R-d)/2*.5;a.x-=dx/d*o;a.y-=dy/d*o;b.x+=dx/d*o;b.y+=dy/d*o}}
+  for(const c of p.cells){const R=rad(c.m);for(let i=food.length-1;i>=0;i--){const f=food[i];if(Math.abs(f.x-c.x)<R&&Math.abs(f.y-c.y)<R&&(f.x-c.x)**2+(f.y-c.y)**2<R*R){c.m+=1;food.splice(i,1)}}
+   for(let i=ejects.length-1;i>=0;i--){const e=ejects[i];if((e.x-c.x)**2+(e.y-c.y)**2<R*R&&Math.hypot(e.vx,e.vy)<5){c.m+=e.m;ejects.splice(i,1)}}
+   for(let i=viruses.length-1;i>=0;i--){const v=viruses[i];if(c.m>v.m*1.3&&Math.hypot(v.x-c.x,v.y-c.y)<R-rad(v.m)*.4){c.m+=v.m;viruses.splice(i,1);popVirus(p,c);break}}}}
+ for(const p of players)for(const c of p.cells)for(const q of players){if(q===p)continue;for(let k=q.cells.length-1;k>=0;k--){const e=q.cells[k];if(c.m>e.m*1.25&&Math.hypot(e.x-c.x,e.y-c.y)<rad(c.m)-rad(e.m)*.4){c.m+=e.m;q.cells.splice(k,1)}}}
+ for(const e of ejects){e.x+=e.vx;e.y+=e.vy;e.vx*=.9;e.vy*=.9;for(let i=viruses.length-1;i>=0;i--){const v=viruses[i];if(Math.hypot(v.x-e.x,v.y-e.y)<rad(v.m)){v.m+=e.m;e.dead=1;if(++v.fed>=7){v.fed=0;v.m=100;const a=Math.atan2(e.vy,e.vx);viruses.push({x:v.x,y:v.y,m:100,fed:0,vx:Math.cos(a)*20,vy:Math.sin(a)*20})}}}}
+ ejects=ejects.filter(e=>!e.dead);for(const v of viruses){if(v.vx){v.x+=v.vx;v.y+=v.vy;v.vx*=.92;v.vy*=.92;if(Math.abs(v.vx)<.1)v.vx=v.vy=0}}
+ while(food.length<1800)addFood();while(viruses.length<22)viruses.push({x:r(W),y:r(H),m:100,fed:0});
+ for(let i=0;i<players.length;i++){const p=players[i];if(!p.cells.length){if(p===me){die()}else players[i]=mkPlayer(p.name,true)}}
+}
+function die(){alive=false;const m=Math.floor(me.maxM);best=Math.max(best,m);localStorage.agarBest=best;document.getElementById('last').textContent='You were eaten! Top mass: '+m+' · Best: '+best;document.getElementById('menu').style.display='flex';players=players.filter(p=>p!==me)}
+function cellDraw(X,Y,R,col,name,m,spiky){x.beginPath();if(spiky){const n=Math.max(20,R/3|0);for(let i=0;i<=n*2;i++){const a=i/n/2*6.283,rr=i%2?R:R*1.08;x.lineTo(X+Math.cos(a)*rr,Y+Math.sin(a)*rr)}}else x.arc(X,Y,R,0,6.283);x.fillStyle=col;x.fill();x.lineWidth=Math.max(3,R*.06);x.strokeStyle=spiky?'#1b9e1b':shade(col);x.stroke();
+ if(name&&R*cam.z>14){x.fillStyle='#fff';x.strokeStyle='#000';x.lineWidth=3;x.textAlign='center';x.textBaseline='middle';const fs=Math.max(8,R*.38);x.font='bold '+fs+'px Ubuntu,Arial';x.strokeText(name,X,Y);x.fillText(name,X,Y);if(m){x.font='bold '+fs*.55+'px Ubuntu,Arial';x.strokeText(Math.floor(m),X,Y+fs*.8);x.fillText(Math.floor(m),X,Y+fs*.8)}}}
+function shade(c){const n=parseInt(c.slice(1),16);return'rgb('+((n>>16)*.8|0)+','+((n>>8&255)*.8|0)+','+((n&255)*.8|0)+')'}
+function draw(){const tgt=alive?center(me):cam;const tm=alive?mass(me):300,tz=Math.pow(Math.min(64/Math.sqrt(tm*100/Math.PI),1),.4)*Math.max(vw/1600,vh/900);
+ cam.x+=(tgt.x-cam.x)*.12;cam.y+=(tgt.y-cam.y)*.12;cam.z+=(tz*(alive&&me.cells.length>1?.85:1)-cam.z)*.06;
+ x.setTransform(1,0,0,1,0,0);x.fillStyle='#f2fbff';x.fillRect(0,0,vw,vh);x.setTransform(cam.z,0,0,cam.z,vw/2-cam.x*cam.z,vh/2-cam.y*cam.z);
+ const L=cam.x-vw/2/cam.z,T=cam.y-vh/2/cam.z,Rr=cam.x+vw/2/cam.z,B=cam.y+vh/2/cam.z;x.strokeStyle='#d7e3ea';x.lineWidth=1/cam.z;x.beginPath();for(let gx=Math.floor(L/50)*50;gx<Rr;gx+=50){x.moveTo(gx,T);x.lineTo(gx,B)}for(let gy=Math.floor(T/50)*50;gy<B;gy+=50){x.moveTo(L,gy);x.lineTo(Rr,gy)}x.stroke();
+ x.strokeStyle='#bbb';x.lineWidth=6;x.strokeRect(0,0,W,H);
+ for(const f of food){if(f.x<L-10||f.x>Rr+10||f.y<T-10||f.y>B+10)continue;x.beginPath();x.arc(f.x,f.y,rad(f.m)+2,0,6.283);x.fillStyle=f.c;x.fill()}
+ for(const e of ejects){x.beginPath();x.arc(e.x,e.y,rad(e.m),0,6.283);x.fillStyle=e.c;x.fill();x.strokeStyle=shade(e.c);x.lineWidth=3;x.stroke()}
+ const all=[];for(const p of players)for(const c of p.cells)all.push([c,p]);for(const v of viruses)all.push([v,null]);all.sort((a,b)=>a[0].m-b[0].m);
+ for(const[c,p]of all){const R=rad(c.m);if(c.x+R<L||c.x-R>Rr||c.y+R<T||c.y-R>B)continue;if(p)cellDraw(c.x,c.y,R,p.col,p.name,p===me?c.m:0);else cellDraw(c.x,c.y,R,'#33ff33',null,0,true)}
+ const rk=players.filter(p=>p.cells.length).map(p=>[p,mass(p)]).sort((a,b)=>b[1]-a[1]);let h='';rk.slice(0,10).forEach(([p],i)=>h+='<div class="'+(p===me?'me':'')+'">'+(i+1)+'. '+esc(p.name||'An unnamed cell')+'</div>');
+ if(alive){const i=rk.findIndex(a=>a[0]===me);if(i>9)h+='<div class="me">'+(i+1)+'. '+esc(me.name||'An unnamed cell')+'</div>';const m=mass(me);me.maxM=Math.max(me.maxM,m);document.getElementById('sc').textContent='Score: '+Math.floor(m)}
+ document.getElementById('lbl').innerHTML=h}
+function esc(s){return s.replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))}
+let acc=0,lt=performance.now();function loop(t){acc+=Math.min(200,t-lt);lt=t;while(acc>=1000/60){step();acc-=1000/60}draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+onmousemove=e=>{mouse.x=e.clientX;mouse.y=e.clientY};ontouchmove=e=>{mouse.x=e.touches[0].clientX;mouse.y=e.touches[0].clientY};
+onkeydown=e=>{if(!alive)return;if(e.code==='Space'){split(me);e.preventDefault()}if(e.code==='KeyW')eject(me)};
+document.getElementById('play').onclick=()=>{me=mkPlayer(document.getElementById('nick').value.trim(),false);for(let k=0;k<50;k++){const c=me.cells[0];if(players.every(q=>q.cells.every(e=>Math.hypot(e.x-c.x,e.y-c.y)>rad(e.m)+700)))break;c.x=200+r(W-400);c.y=200+r(H-400)}me.maxM=10;players.push(me);alive=true;document.getElementById('menu').style.display='none';mouse.x=vw/2;mouse.y=vh/2};
+document.getElementById('nick').onkeydown=e=>{if(e.key==='Enter')document.getElementById('play').click()};
+</script></body></html>
