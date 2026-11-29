@@ -1,0 +1,28 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Shell Shockers</title><style>*{margin:0}body{overflow:hidden;background:#000;user-select:none}</style></head><body>
+<script src="three.min.js"></script><script src="fps.js"></script><script>
+const L=c=>new THREE.MeshLambertMaterial({color:c});const yolks=[];
+const G=FPS({title:'🥚 SHELL SHOCKERS',titleCss:'color:#ffd23f;font-family:Arial Black,sans-serif;text-shadow:0 5px 0 #7a4b00',sky:0x8ecbff,arena:34,fov:75,speed:7,jump:7.5,goal:20,bots:7,classes:true,btn:'#f39c12',hpcol:'#ffcc33',ovbg:'rgba(30,60,110,.65)',tracer:0xffffff,secondary:4,
+names:['Sunny Side','Hard Boiled','Scrambles','Omelette','Benedict','Poached','Yolko Ono','Eggbert','Shelly','Over Easy'],
+spawns:[[-28,-28],[28,28],[-28,28],[28,-28],[0,-28],[0,28],[-28,0],[28,0],[-10,10],[10,-10]],
+weapons:[{cls:'Soldier',name:'Egg Rifle',dmg:30,rate:.15,spread:.035,mag:30,reload:1.5,auto:true,zoom:1.5,kick:.015,pref:15},
+ {cls:'Scrambler',name:'Scrambler',dmg:14,rate:.6,spread:.15,mag:2,reload:1.4,pellets:10,zoom:1.1,kick:.06,pref:6,fall:18},
+ {cls:'Free Ranger',name:'Ranger',dmg:55,rate:.45,spread:.02,mag:15,reload:1.6,zoom:2.2,kick:.04,pref:22},
+ {cls:'Whipper',name:'Whipper',dmg:13,rate:.06,spread:.06,mag:40,reload:1.6,auto:true,zoom:1.2,kick:.008,pref:9},
+ {cls:'Pistol',name:'Cluck 9mm',dmg:25,rate:.22,spread:.03,mag:15,reload:1.2,zoom:1.3,kick:.02,pref:12}],
+map(box,sc){const gr=new THREE.Mesh(new THREE.PlaneGeometry(200,200),L(0x6cbf4f));gr.rotation.x=-Math.PI/2;gr.receiveShadow=true;sc.add(gr);
+ const wood=0xb5793f,hay=0xe8c55a,stone=0x9a9a9a,red=0xc0392b;
+ for(const[x,z,w,d]of[[0,-35,70,2],[0,35,70,2],[-35,0,2,70],[35,0,2,70]])box(x,0,z,w,3,d,wood);
+ box(-18,0,-18,10,6,8,red);box(-18,6,-18,10,1,8,0x7a2a20);box(18,0,18,10,6,8,red);box(18,6,18,10,1,8,0x7a2a20);
+ for(const[x,z,h]of[[-6,-4,1.6],[-4.4,-4,1.6],[-5.2,-4,3.2],[6,4,1.6],[4.4,4,1.6],[5.2,4,3.2],[-24,8,1.6],[24,-8,1.6],[0,18,1.6],[0,-18,1.6],[12,-22,1.6],[-12,22,1.6]])box(x,0,z,1.6,h,1.6,hay);
+ for(const[x,z,w,d]of[[-10,0,1,10],[10,0,1,10],[0,-10,8,1],[0,10,8,1],[-26,-10,6,1],[26,10,6,1]])box(x,0,z,w,2.2,d,stone);
+ for(let i=0;i<14;i++){const a=i/14*6.28;const t=new THREE.Mesh(new THREE.ConeGeometry(4,10,8),L(0x2e7d32));t.position.set(Math.cos(a)*60,5,Math.sin(a)*60);sc.add(t)}},
+botMesh(r){const g=new THREE.Group();const e=new THREE.Mesh(new THREE.SphereGeometry(.5,20,16),new THREE.MeshPhongMaterial({color:0xfff6e6,shininess:60}));e.scale.set(1,1.35,1);e.position.y=.9;g.add(e);
+ const hats=[0x2e86de,0x27ae60,0xe74c3c,0x8e44ad,0xf39c12,0x34495e];const hat=new THREE.Mesh(new THREE.SphereGeometry(.52,16,8,0,6.28,0,1.2),L(hats[r*hats.length|0]));hat.position.y=1.15;g.add(hat);
+ const dk=L(0x222222);for(const s of[-.16,.16]){const ey=new THREE.Mesh(new THREE.SphereGeometry(.07),dk);ey.position.set(s,1.15,-.45);g.add(ey)}const gn=new THREE.Mesh(new THREE.BoxGeometry(.12,.14,.7),dk);gn.position.set(.42,.8,-.35);g.add(gn);g.traverse(o=>o.castShadow=true);return g},
+botAnim(a,dt){a.ph=(a.ph||0)+dt*Math.hypot(a.vx,a.vz);a.mesh.children[0].position.y=.9+Math.abs(Math.sin(a.ph*2))*.08},
+deathFx(sc,a){for(let i=0;i<10;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(i<3?.18:.1,8,6),L(i<3?0xffc107:0xfff6e6));m.position.set(a.x,a.y+1,a.z);sc.add(m);yolks.push({m,v:new THREE.Vector3((Math.random()-.5)*6,Math.random()*6,(Math.random()-.5)*6),t:1.5})}},
+tick(dt){for(let i=yolks.length-1;i>=0;i--){const y=yolks[i];y.t-=dt;y.v.y-=20*dt;y.m.position.addScaledVector(y.v,dt);if(y.m.position.y<.05){y.m.position.y=.05;y.v.set(0,0,0)}if(y.t<=0){G.sc.remove(y.m);yolks.splice(i,1)}}},
+gunMesh(){const g=new THREE.Group(),dk=L(0x3d3d3d),ac=L(0xf39c12);const b=new THREE.Mesh(new THREE.BoxGeometry(.09,.11,.5),dk);g.add(b);const s=new THREE.Mesh(new THREE.BoxGeometry(.06,.14,.08),ac);s.position.set(0,-.1,.1);g.add(s);const br=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.3,8),dk);br.rotation.x=Math.PI/2;br.position.z=-.38;g.add(br);g.position.set(.22,-.2,-.45);g.parts={b,br};return g},
+onSwitch(g,i){g.parts.b.scale.z=[1,.9,1.3,.8,.5][i];g.parts.br.scale.y=[1,.8,1.8,.6,.4][i]}
+});
+</script></body></html>
