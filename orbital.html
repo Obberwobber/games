@@ -1,0 +1,43 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Orbital</title>
+<style>*{margin:0}body{overflow:hidden;background:#05060f;font-family:'Trebuchet MS',Arial,sans-serif;color:#fff;user-select:none;display:flex;align-items:center;justify-content:center;height:100vh}canvas{display:block;touch-action:none}
+#ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(5,6,15,.75);text-align:center}#ov h1{font-size:68px;letter-spacing:10px;color:#7ff;text-shadow:0 0 18px #0ff,0 0 40px #08f}#ov button{margin-top:26px;font:bold 24px 'Trebuchet MS';padding:12px 52px;border:2px solid #7ff;border-radius:30px;background:transparent;color:#7ff;cursor:pointer;box-shadow:0 0 14px #0ff8}#ov p{margin-top:14px;line-height:1.6;color:#bcd;max-width:420px}</style></head><body><canvas id="c"></canvas>
+<div id="ov"><h1>ORBITAL</h1><p id="res"></p><button id="go">PLAY</button><p>Click, tap or press Space to fire from the swinging cannon.<br>Each orb bounces around, stops, then grows until it touches something. Hit orbs 3 times to break them.<br>If an orb rolls back over the line at the bottom, it's game over.</p></div>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d'),FW=420,FH=640,LINE=FH-90,CX=FW/2,CY=FH-34;let S=1;
+function rs(){S=Math.min(innerWidth/FW,innerHeight/FH);cv.width=FW*S*devicePixelRatio;cv.height=FH*S*devicePixelRatio;cv.style.width=FW*S+'px';cv.style.height=FH*S+'px';x.setTransform(S*devicePixelRatio,0,0,S*devicePixelRatio,0,0)}rs();onresize=rs;
+let orbs,parts,ang,angV,state='menu',score,best=+localStorage.orbitalBest||0,shots,t=0,cool=0;
+const COLS=['#ff4d6d','#ffb03b','#3bffa2','#3bc8ff','#b15bff'];
+function reset(){orbs=[];parts=[];ang=-Math.PI/2;angV=1.25;score=0;shots=0;cool=0}
+function fire(){if(state!='play'||cool>0)return;if(orbs.some(o=>o.st=='move'&&o.y>LINE-4))return;const sp=11;orbs.push({x:CX+Math.cos(ang)*26,y:CY+Math.sin(ang)*26,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp,r:9,st:'move',hits:3,col:COLS[shots%5],armed:false,flash:0});shots++;cool=.25;beep(520,.06)}
+let ac;function beep(f,d,ty='sine',v=.08){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d+.02)}
+function burst(o){for(let i=0;i<26;i++){const a=Math.random()*6.28,s=1+Math.random()*4;parts.push({x:o.x+Math.cos(a)*o.r*.6,y:o.y+Math.sin(a)*o.r*.6,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:1,col:o.col})}}
+function room(o){let m=Math.min(o.x,FW-o.x,o.y,LINE-o.y)-o.r;for(const q of orbs)if(q!==o&&q.st!='move')m=Math.min(m,Math.hypot(q.x-o.x,q.y-o.y)-q.r-o.r);return m}
+function step(){t++;ang+=angV*.016;if(ang<-Math.PI+.22){ang=-Math.PI+.22;angV*=-1}if(ang>-.22){ang=-.22;angV*=-1}cool-=.016;
+ for(const o of orbs){o.flash=Math.max(0,o.flash-.06);
+  if(o.st=='move'){const n=3;for(let k=0;k<n;k++){o.x+=o.vx/n;o.y+=o.vy/n;
+    if(o.x<o.r){o.x=o.r;o.vx=Math.abs(o.vx)}if(o.x>FW-o.r){o.x=FW-o.r;o.vx=-Math.abs(o.vx)}if(o.y<o.r){o.y=o.r;o.vy=Math.abs(o.vy)}
+    if(o.y<LINE-o.r-2)o.armed=true;
+    for(const q of orbs){if(q===o||q.st=='move'||q.dead)continue;const dx=o.x-q.x,dy=o.y-q.y,d=Math.hypot(dx,dy);if(d<o.r+q.r){const nx=dx/d,ny=dy/d,dot=o.vx*nx+o.vy*ny;if(dot<0){o.vx-=2*dot*nx;o.vy-=2*dot*ny}o.x=q.x+nx*(o.r+q.r+.5);o.y=q.y+ny*(o.r+q.r+.5);q.hits--;q.flash=1;score++;beep(300+q.hits*180,.08,'triangle');if(q.hits<=0){q.dead=1;burst(q);score+=10;beep(140,.25,'sawtooth',.06)}}}
+    if(o.armed&&o.y>LINE+o.r*0){state='over';o.lose=1;over();return}}
+   o.vx*=.978;o.vy*=.978;if(Math.hypot(o.vx,o.vy)<.25&&o.armed){o.st='grow'}}
+  else if(o.st=='grow'){const m=room(o);if(m>.8)o.r+=Math.min(1.6,m);else{o.st='set';beep(220,.05)}}}
+ orbs=orbs.filter(o=>!o.dead);
+ for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vx*=.96;p.vy*=.96;p.t-=.025}parts=parts.filter(p=>p.t>0)}
+function over(){best=Math.max(best,score);localStorage.orbitalBest=best;beep(90,.6,'sawtooth',.1);setTimeout(()=>{document.getElementById('res').innerHTML='Score: '+score+'<br>Best: '+best;document.getElementById('go').textContent='PLAY AGAIN';document.getElementById('ov').style.display='flex'},900)}
+function glow(c,b){x.shadowColor=c;x.shadowBlur=b}
+function draw(){x.fillStyle='#05060f';x.fillRect(0,0,FW,FH);
+ x.fillStyle='#ffffff10';for(let i=0;i<60;i++){const sx=(i*97)%FW,sy=(i*173)%FH;x.fillRect(sx,sy,1.5,1.5)}
+ x.strokeStyle='#7ff3';x.lineWidth=2;x.strokeRect(1,1,FW-2,FH-2);
+ glow('#f36',10);x.strokeStyle=orbs.some(o=>o.st=='move'&&o.armed&&o.y>LINE-60)?'#ff3b6b':'#ff3b6b88';x.setLineDash([10,8]);x.beginPath();x.moveTo(0,LINE);x.lineTo(FW,LINE);x.stroke();x.setLineDash([]);
+ for(const o of orbs){glow(o.col,o.st=='move'?18:12);x.beginPath();x.arc(o.x,o.y,o.r,0,7);x.fillStyle=o.st=='move'?o.col:o.col+'30';x.fill();x.lineWidth=3;x.strokeStyle=o.flash>0?'#fff':o.col;x.stroke();
+  if(o.st!='move'&&o.r>10){x.shadowBlur=0;x.fillStyle='#fff';x.font='bold '+Math.min(40,o.r*.8)+'px Trebuchet MS';x.textAlign='center';x.textBaseline='middle';x.fillText(o.hits,o.x,o.y+1)}}
+ x.shadowBlur=0;for(const p of parts){x.globalAlpha=p.t;x.fillStyle=p.col;x.fillRect(p.x-2,p.y-2,4,4)}x.globalAlpha=1;
+ // cannon
+ glow('#0ff',16);x.strokeStyle='#7ff';x.lineWidth=3;x.beginPath();x.arc(CX,CY,20,Math.PI,0);x.stroke();x.save();x.translate(CX,CY);x.rotate(ang);x.fillStyle='#7ff';x.fillRect(8,-5,26,10);x.restore();
+ x.setLineDash([3,7]);x.strokeStyle='#7ff5';x.lineWidth=1.5;x.beginPath();x.moveTo(CX+Math.cos(ang)*36,CY+Math.sin(ang)*36);x.lineTo(CX+Math.cos(ang)*110,CY+Math.sin(ang)*110);x.stroke();x.setLineDash([]);x.shadowBlur=0;
+ x.fillStyle='#fff';x.font='bold 26px Trebuchet MS';x.textAlign='left';x.textBaseline='top';x.fillText(score,14,LINE+14);x.textAlign='right';x.font='15px Trebuchet MS';x.fillStyle='#9ab';x.fillText('BEST '+best,FW-14,LINE+20)}
+function loop(){requestAnimationFrame(loop);if(state=='play')step();draw()}
+reset();loop();
+cv.onpointerdown=e=>{e.preventDefault();fire()};onkeydown=e=>{if(e.code=='Space'){e.preventDefault();fire()}};
+document.getElementById('go').onclick=()=>{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();reset();state='play';document.getElementById('ov').style.display='none'};
+</script></body></html>
