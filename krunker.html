@@ -1,14 +1,14 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Krunker</title><style>*{margin:0}body{overflow:hidden;background:#000;user-select:none}</style></head><body>
 <script src="three.min.js"></script><script src="fps.js"></script><script>
 const L=c=>new THREE.MeshLambertMaterial({color:c});
-const G=FPS({title:'KRUNKER',titleCss:'color:#fff;font-family:Impact,Arial Black,sans-serif;letter-spacing:4px;text-shadow:0 5px 0 #000,0 0 30px #f6a',sky:0x9ed8ff,arena:38,fov:85,speed:9,jump:8.5,slide:true,bhop:true,goal:20,bots:7,classes:true,btn:'#e8376d',xh:'#fff',
+const G=FPS({title:'KRUNKER',titleCss:'color:#fff;font-family:Impact,Arial Black,sans-serif;letter-spacing:4px;text-shadow:0 5px 0 #000,0 0 30px #f6a',sky:0x9ed8ff,arena:38,fov:85,speed:9,jump:8.5,slide:true,bhop:true,goal:15,bots:4,gunAccent:0xe8376d,classes:true,btn:'#e8376d',xh:'#fff',
 names:['Krunk3r','xXSlideXx','hopmaster','NoScope','camper69','BlockHead','ezclap','Rifleman','Spectre','Pixel'],
 spawns:[[-30,-30],[30,30],[-30,30],[30,-30],[0,-32],[0,32],[-32,0],[32,0],[-12,-14],[12,14],[0,0,3.01]],
-weapons:[{cls:'Rifleman',name:'Assault Rifle',dmg:23,rate:.1,spread:.03,mag:30,reload:1.4,auto:true,zoom:1.4,kick:.012,pref:16},
- {cls:'Sniper',name:'Sniper Rifle',dmg:100,rate:.9,spread:.12,mag:3,reload:1.6,auto:false,zoom:3.5,kick:.08,hs:1.5,pref:28,fall:200},
- {cls:'Runner',name:'SMG',dmg:15,rate:.065,spread:.05,mag:24,reload:1.1,auto:true,zoom:1.2,kick:.008,pref:9},
- {cls:'Heavy',name:'LMG',dmg:20,rate:.09,spread:.06,mag:60,reload:2.6,auto:true,zoom:1.3,kick:.014,pref:15},
- {cls:'Shotgunner',name:'Shotgun',dmg:16,rate:.75,spread:.16,mag:5,reload:1.8,pellets:8,auto:false,zoom:1.1,kick:.06,pref:6,fall:20}],
+weapons:[{cls:'Rifleman',name:'Assault Rifle',model:'rifle',dmg:23,rate:.1,spread:.03,mag:30,reload:1.4,auto:true,zoom:1.4,kick:.012,pref:16},
+ {cls:'Sniper',name:'Sniper Rifle',model:'sniper',snd:'boom',back:.09,lift:.35,recRate:4,dmg:100,rate:.9,spread:.12,mag:3,reload:1.6,auto:false,zoom:3.5,kick:.08,hs:1.5,pref:28,fall:200},
+ {cls:'Runner',name:'SMG',model:'smg',back:.03,lift:.1,recRate:12,dmg:15,rate:.065,spread:.05,mag:24,reload:1.1,auto:true,zoom:1.2,kick:.008,pref:9},
+ {cls:'Heavy',name:'LMG',model:'lmg',back:.04,lift:.12,recRate:10,dmg:20,rate:.09,spread:.06,mag:60,reload:2.6,auto:true,zoom:1.3,kick:.014,pref:15},
+ {cls:'Shotgunner',name:'Shotgun',model:'shotgun',snd:'boom',back:.1,lift:.4,recRate:4,dmg:16,rate:.75,spread:.16,mag:5,reload:1.8,pellets:8,auto:false,zoom:1.1,kick:.06,pref:6,fall:20}],
 map(box,sc){const fl=new THREE.Mesh(new THREE.PlaneGeometry(80,80),L(0xd9c9a3));fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;sc.add(fl);
  const g=new THREE.GridHelper(80,40,0xb8a57c,0xc7b58f);g.position.y=.01;sc.add(g);
  for(const[x,z,w,d]of[[0,-39,80,2],[0,39,80,2],[-39,0,2,80],[39,0,2,80]])box(x,0,z,w,7,d,0xe8e1d0);
@@ -22,7 +22,6 @@ botMesh(r){const g=new THREE.Group(),c=new THREE.Color().setHSL(r,.6,.55),m=L(c)
  const v=new THREE.Mesh(new THREE.BoxGeometry(.52,.14,.1),dk);v.position.set(0,1.85,-.26);g.add(v);g.legs=[];for(const s of[-.18,.18]){const l=new THREE.Mesh(new THREE.BoxGeometry(.28,.8,.3),dk);l.geometry.translate(0,-.4,0);l.position.set(s,.8,0);g.add(l);g.legs.push(l)}
  const gn=new THREE.Mesh(new THREE.BoxGeometry(.12,.14,.8),dk);gn.position.set(.3,1.25,-.4);g.add(gn);g.traverse(o=>o.castShadow=true);return g},
 botAnim(a,dt){a.ph=(a.ph||0)+dt*Math.hypot(a.vx,a.vz)*1.5;a.mesh.legs[0].rotation.x=Math.sin(a.ph)*.7;a.mesh.legs[1].rotation.x=-Math.sin(a.ph)*.7},
-gunMesh(){const g=new THREE.Group(),dk=L(0x2b2b2b),ac=L(0xe8376d);const b=new THREE.Mesh(new THREE.BoxGeometry(.08,.1,.55),dk);g.add(b);const s=new THREE.Mesh(new THREE.BoxGeometry(.06,.14,.08),ac);s.position.set(0,-.1,.12);g.add(s);const br=new THREE.Mesh(new THREE.BoxGeometry(.04,.04,.25),dk);br.position.z=-.38;g.add(br);g.position.set(.22,-.2,-.45);g.parts={b,br};return g},
-onSwitch(g,i){g.parts.b.scale.z=[1,1.4,.7,1.2,1.1][i];g.parts.br.scale.z=[1,2.2,.6,1.2,.8][i];g.parts.br.position.z=-.38*[1,1.6,.75,1.2,1][i]}
+
 });
 </script></body></html>
