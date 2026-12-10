@@ -822,7 +822,7 @@ function updInteract(dt){updTarget();if(atkT>0)atkT-=dt;if(pl.swing>0)pl.swing=M
     if(bowT>=0)bowT+=dt}
   if(regenBoost>0){regenBoost-=dt;if((regenBoost*10|0)%6==0&&pl.hp<20)pl.hp=Math.min(20,pl.hp+.1)}
   const s=held(),sw=Math.sin(pl.swing*Math.PI);
-  if(hand.visible){const isB=IT[s.id].block;hand.scale.setScalar(isB?.7:1);hand.position.set(.45-sw*.15+(eating?-.25:0),-.36+(eating?.12+Math.sin(eatT*20)*.04:0)+sw*.08,-.72-(bowT>=0?Math.min(1,bowT)*.1:0));hand.rotation.set(-sw*.9,isB?-.5:-.25,isB?0:.35+sw*.3)}
+  if(hand.visible&&s){const isB=IT[s.id].block;hand.scale.setScalar(isB?.7:1);hand.position.set(.45-sw*.15+(eating?-.25:0),-.36+(eating?.12+Math.sin(eatT*20)*.04:0)+sw*.08,-.72-(bowT>=0?Math.min(1,bowT)*.1:0));hand.rotation.set(-sw*.9,isB?-.5:-.25,isB?0:.35+sw*.3)}
   else{const s2=Math.sin(Math.sqrt(1-pl.swing)*Math.PI*(pl.swing>0?1:0));arm.position.set(.62-s2*.22,-.62+sw*.18,-.78-sw*.12);arm.rotation.set(.45-sw*.9,.32-s2*.35,.1+s2*.2)}}
 // ---------- streaming ----------
 let lastNeed=null,needList=[],unloadT=0;
