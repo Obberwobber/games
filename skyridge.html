@@ -52,44 +52,48 @@ function addQuads(quads,mat){const pos=[],uv=[];for(const q of quads){const[a,b,
   for(const[p,u,w]of[[a,0,0],[b,U,0],[c,U,W],[a,0,0],[c,U,W],[d,0,W]]){pos.push(p.x,p.y,p.z);uv.push(u,w)}addTri(a,b,c);addTri(a,c,d)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.computeVertexNormals();world.add(new THREE.Mesh(g,mat))}
 function addTri(a,b,c){const mn=a.clone().min(b).min(c).addScalar(-40),mx=a.clone().max(b).max(c).addScalar(40);TRI.push({a,b,c,mn,mx})}
-const RAMPS=[];function ramp(p0,p1,w,h){RAMPS.push({p0:p0.clone(),p1:p1.clone()});const d=p1.clone().sub(p0);const side=V(-d.z,0,d.x).normalize().multiplyScalar(w);
-  const l0=p0.clone().sub(side).setY(p0.y-h),r0=p0.clone().add(side).setY(p0.y-h),l1=p1.clone().sub(side).setY(p1.y-h),r1=p1.clone().add(side).setY(p1.y-h);
-  const nose=p0.clone().addScaledVector(d.clone().setY(0).normalize(),-700).setY(p0.y-h);addQuads([[p0,p1,l1,l0],[p1,p0,r0,r1],[nose,l0,p0,p0.clone()],[nose,p0,r0,r0.clone()],[r1,l1,p1,p1.clone()]],MR)}
+const RAMPS=[];function ridge(pts,w,h,cv){const n=pts.length,D=[];for(let i=0;i<n-1;i++)D.push(pts[i+1].clone().sub(pts[i]).setY(0).normalize());
+  const L=[],Rr=[];for(let i=0;i<n;i++){const d=(D[i-1]||D[i]).clone().add(D[i]||D[i-1]).normalize(),side=V(-d.z,0,d.x).multiplyScalar(w);L.push(pts[i].clone().sub(side).setY(pts[i].y-h));Rr.push(pts[i].clone().add(side).setY(pts[i].y-h))}
+  const q=[];for(let i=0;i<n-1;i++){RAMPS.push({p0:pts[i].clone(),p1:pts[i+1].clone(),cv});q.push([pts[i],pts[i+1],L[i+1],L[i]],[pts[i+1],pts[i],Rr[i],Rr[i+1]])}
+  const nose=pts[0].clone().addScaledVector(D[0],-700).setY(pts[0].y-h),e=n-1;q.push([nose,L[0],pts[0],pts[0].clone()],[nose,pts[0],Rr[0],Rr[0].clone()],[Rr[e],L[e],pts[e],pts[e].clone()]);addQuads(q,MR)}
 function plat(cx,y,cz,hw,hd,mat,th=60){const a=V(cx-hw,y,cz-hd),b=V(cx+hw,y,cz-hd),c=V(cx+hw,y,cz+hd),d=V(cx-hw,y,cz+hd),lo=p=>p.clone().setY(y-th);
   addQuads([[d,c,b,a],[a,b,lo(b),lo(a)],[b,c,lo(c),lo(b)],[c,d,lo(d),lo(c)],[d,a,lo(a),lo(d)],[lo(a),lo(b),lo(c),lo(d)]],mat)}
 function wall(a,b,h,mat){const up=p=>p.clone().setY(p.y+h);addQuads([[a,b,up(b),up(a)]],mat)}
 // maps: each is a list of stages; each stage is a list of ridges
 const MAPS=[
- {n:'Sunset Ridge',d:'Easy',w:430,h:580,sky:['#2a1648','#ff8a5c','#ffd9a0'],r:['#1fb5b0','#27cfc8','#128a88'],p:['#6a4bb0','#7a5ac4','#4a3090'],f:['#f2b53c','#ffd166','#c98a1e'],sh:0xffe9d0,
-  st:[[{L:3400,drop:950},{gap:420,L:3400,drop:950}],
-   [{L:3000,drop:900},{gap:480,dx:520,L:3200,drop:950},{gap:480,dx:-520,L:3000,drop:900}],
-   [{L:2600,drop:800,turn:.14},{gap:520,L:3000,drop:900,turn:-.24},{gap:520,L:3000,drop:950,turn:.18},{gap:520,L:3400,drop:1000,turn:-.1}]]},
- {n:'Glacier Run',d:'Medium',w:400,h:560,sky:['#0b2a4a','#6fb7e8','#e8f6ff'],r:['#e9f4fb','#ffffff','#9cc7e0'],p:['#2f6f9f','#3b82b5','#1f4f78'],f:['#5ce1e6','#9af0f3','#2aa6ac'],sh:0xd8f0ff,
-  st:[[{L:2600,drop:800},{gap:560,dx:480,L:2600,drop:800},{gap:560,dx:-480,L:2600,drop:800},{gap:560,dx:480,L:2600,drop:800}],
-   [{L:3200,drop:1000,turn:.2},{gap:600,L:3200,drop:1000,turn:-.2},{gap:600,L:3200,drop:1000,turn:-.2},{gap:600,L:3200,drop:1000,turn:.2}],
-   [{L:2200,drop:700},{gap:620,dx:500,L:2200,drop:700},{gap:620,dx:-500,L:2200,drop:700},{gap:620,L:3600,drop:1200}]]},
- {n:'Ember Canyon',d:'Hard',w:340,h:520,sky:['#140608','#b3311c','#ffb347'],r:['#3a3038','#4a3e48','#ff6a2a'],p:['#7a2a1a','#93351f','#4a160c'],f:['#ffb347','#ffd27a','#c97a1a'],sh:0x5a2a20,
-  st:[[{L:2400,drop:780,turn:.11},{gap:640,L:2400,drop:780,turn:-.18},{gap:640,L:2400,drop:780,turn:.16}],
-   [{L:2000,drop:700},{gap:680,dx:400,L:2000,drop:700},{gap:680,dx:-400,L:2000,drop:700},{gap:680,dx:400,L:2000,drop:700},{gap:680,dx:-400,L:2000,drop:700}],
-   [{L:2800,drop:950,turn:-.14},{gap:700,L:2800,drop:950,turn:.18},{gap:700,L:2800,drop:950,turn:-.12}],
-   [{L:4200,drop:1500},{gap:760,L:2200,drop:700,turn:.12},{gap:760,L:2200,drop:700,turn:-.15}]]},
- {n:'Neon Night',d:'Expert',w:300,h:480,sky:['#05030f','#2a0f5a','#ff3ea5'],r:['#12102a','#1a1740','#39ff9c'],p:['#3a1a7a','#4a2496','#ff3ea5'],f:['#39ff9c','#8affc4','#12a060'],sh:0x6a3aff,
-  st:[[{L:2000,drop:700},{gap:720,dx:350,L:1800,drop:640},{gap:720,dx:-350,L:1800,drop:640},{gap:720,dx:350,L:1800,drop:640}],
-   [{L:1600,drop:560,turn:.15},{gap:740,L:1600,drop:560,turn:-.18},{gap:740,L:1600,drop:560,turn:.18},{gap:740,L:1600,drop:560,turn:-.18},{gap:740,L:1600,drop:560,turn:.12}],
-   [{L:3800,drop:1400},{gap:800,dx:350,L:1500,drop:520},{gap:800,dx:-350,L:1500,drop:520},{gap:800,dx:350,L:1500,drop:520}],
-   [{L:2200,drop:760,turn:-.12},{gap:780,L:2200,drop:760,turn:.18},{gap:780,L:2200,drop:760,turn:-.18},{gap:780,L:2600,drop:900,turn:.07}]]}];
+ {n:'Sunset Ridge',d:'Easy',t:'Straight downhill',w:430,h:580,sky:['#2a1648','#ff8a5c','#ffd9a0'],r:['#1fb5b0','#27cfc8','#128a88'],p:['#6a4bb0','#7a5ac4','#4a3090'],f:['#f2b53c','#ffd166','#c98a1e'],sh:0xffe9d0,
+  st:[{s:[{L:3400,drop:950},{gap:420,L:3400,drop:950}]},
+   {s:[{L:3000,drop:900},{gap:480,dx:520,L:3200,drop:950},{gap:480,dx:-520,L:3000,drop:900}]},
+   {s:[{L:2600,drop:800,turn:.14},{gap:520,L:3000,drop:900,turn:-.24},{gap:520,L:3000,drop:950,turn:.18},{gap:520,L:3400,drop:1000,turn:-.1}]}]},
+ {n:'Glacier Run',d:'Medium',t:'Switchback curves',w:400,h:560,sky:['#0b2a4a','#6fb7e8','#e8f6ff'],r:['#e9f4fb','#ffffff','#9cc7e0'],p:['#2f6f9f','#3b82b5','#1f4f78'],f:['#5ce1e6','#9af0f3','#2aa6ac'],sh:0xd8f0ff,
+  st:[{h:0,s:[{L:1600,drop:560},{L:4400,drop:1350,curve:-1.45}]},
+   {h:1,s:[{L:1200,drop:420},{L:4000,drop:1250,curve:-1.45},{gap:520,L:2200,drop:700}]},
+   {h:3,s:[{L:1200,drop:420},{L:3800,drop:1200,curve:1.45},{gap:560,L:2600,drop:850}]}]},
+ {n:'Ember Canyon',d:'Hard',t:'Spiral descent',w:340,h:520,sky:['#140608','#b3311c','#ffb347'],r:['#3a3038','#4a3e48','#ff6a2a'],p:['#7a2a1a','#93351f','#4a160c'],f:['#ffb347','#ffd27a','#c97a1a'],sh:0x5a2a20,
+  st:[{h:0,s:[{L:1200,drop:420},{L:4600,drop:1500,curve:1.4},{gap:560,L:1800,drop:600}]},
+   {h:1,s:[{L:1000,drop:350},{L:4000,drop:1350,curve:1.4},{gap:600,L:1800,drop:600}]},
+   {h:2,s:[{L:1000,drop:350},{L:3600,drop:1250,curve:1.4},{gap:640,L:1800,drop:600}]},
+   {h:3,s:[{L:1000,drop:350},{L:3200,drop:1150,curve:1.4},{gap:680,L:2200,drop:750}]}]},
+ {n:'Neon Night',d:'Expert',t:'Hops, S-bends and a big drop',w:300,h:480,sky:['#05030f','#2a0f5a','#ff3ea5'],r:['#12102a','#1a1740','#39ff9c'],p:['#3a1a7a','#4a2496','#ff3ea5'],f:['#39ff9c','#8affc4','#12a060'],sh:0x6a3aff,
+  st:[{h:0,s:[{L:2000,drop:700},{gap:720,dx:350,L:1800,drop:640},{gap:720,dx:-350,L:1800,drop:640},{gap:720,dx:350,L:1800,drop:640}]},
+   {h:3,s:[{L:800,drop:280},{L:2600,drop:900,curve:-.8},{gap:700,dx:400,L:2800,drop:950,curve:.8}]},
+   {h:0,s:[{L:3800,drop:1400},{gap:800,dx:350,L:1500,drop:520},{gap:800,dx:-350,L:1500,drop:520},{gap:800,dx:350,L:1500,drop:520}]},
+   {h:1,s:[{L:1000,drop:350},{L:3600,drop:1250,curve:1.5},{gap:780,L:2600,drop:900}]}]}];
 const CP=[];let FIN=null,mapI=0;
 function buildMap(mi){mapI=mi;const M=MAPS[mi];for(const o of[...world.children]){world.remove(o);o.geometry.dispose()}for(const m of[MR,MP,MF])if(m){m.map.dispose();m.dispose()}
  TRI.length=0;RAMPS.length=0;CP.length=0;MR=mkM(M.r);MP=mkM(M.p);MF=mkM(M.f);paintSky(...M.sky);
- let p=V(0,0,0),ang=0;const fw=()=>V(-Math.sin(ang),0,-Math.cos(ang)),rt=()=>V(Math.cos(ang),0,-Math.sin(ang));
- M.st.forEach((segs,si)=>{ang=0;const hw=si?1500:420,hd=si?1300:300;plat(p.x,p.y,p.z-hd,hw,hd,MP);CP.push({x:p.x,y:p.y,z:p.z-(si?2*hd-260:hd),zEdge:p.z,minY:0});
-  let c=V(p.x,p.y-170,p.z-2*hd-30);
-  for(const s of segs){ang+=s.turn||0;c.add(fw().multiplyScalar(s.gap||0)).add(rt().multiplyScalar(s.dx||0));if(s.gap)c.y-=60+s.gap*.75;const e=c.clone().add(fw().multiplyScalar(s.L));e.y-=s.drop;ramp(c.clone(),e.clone(),M.w,M.h);c=e}
-  p=V(c.x,c.y-650,c.z-350);CP[si].minY=p.y});
- const hw=1700,hd=1700;plat(p.x,p.y,p.z-hd,hw,hd,MF);const z0=p.z,z1=p.z-2*hd;wall(V(p.x-hw,p.y,z1),V(p.x+hw,p.y,z1),1400,MF);wall(V(p.x-hw,p.y,z0),V(p.x-hw,p.y,z1),900,MF);wall(V(p.x+hw,p.y,z1),V(p.x+hw,p.y,z0),900,MF);
- FIN={x:p.x,y:p.y,z0,z1,hw};
- const g=new THREE.OctahedronGeometry(1,0),m=new THREE.MeshLambertMaterial({color:M.sh,flatShading:true});let s=7+mi*13;const r=()=>(s=(s*16807)%2147483647)/2147483647,dep=-FIN.z1,ht=-FIN.y;
- for(let i=0;i<80;i++){const o=new THREE.Mesh(g,m),side=r()<.5?-1:1;o.position.set(FIN.x*r()+side*(2800+r()*7000),-r()*ht+1500,-r()*dep);o.scale.set(200+r()*500,400+r()*1300,200+r()*500);o.rotation.set(r(),r()*6,r()*.4);world.add(o)}}
+ let p=V(0,0,0),ang=0,pts=null;const fw=()=>V(-Math.sin(ang),0,-Math.cos(ang)),rt=()=>V(Math.cos(ang),0,-Math.sin(ang)),flush=cv=>{if(pts){ridge(pts,M.w,M.h,cv);pts=null}};
+ M.st.forEach((S,si)=>{ang=(S.h||0)*Math.PI/2;const hs=si?1500:420,f0=fw(),cu=(S.s.find(q=>q.curve)||{}).curve||0;plat(p.x,p.y,p.z,hs,hs,MP);
+  CP.push({x:p.x+f0.x*(si?hs-260:0),y:p.y,z:p.z+f0.z*(si?hs-260:0),yaw:ang,cx:p.x,cz:p.z,hs,minY:0,ri:RAMPS.length,side:cu>0?-1:1});
+  let c=V(p.x,p.y-170,p.z).addScaledVector(f0,hs+30),cv=0;
+  for(const s of S.s){if(s.gap||s.dx||!pts){flush(cv);cv=0;ang+=s.turn||0;c.add(fw().multiplyScalar(s.gap||0)).add(rt().multiplyScalar(s.dx||0));if(s.gap)c.y-=60+s.gap*.75;pts=[c.clone()]}else ang+=s.turn||0;
+   const n=s.curve?Math.ceil(Math.abs(s.curve)/.1):1;if(s.curve)cv=s.curve;for(let i=0;i<n;i++){ang+=(s.curve||0)/n;c.add(fw().multiplyScalar(s.L/n));c.y-=s.drop/n;pts.push(c.clone())}}
+  flush(cv);const hn=si<M.st.length-1?1500:2000;p=V(c.x,c.y-650,c.z).addScaledVector(fw(),350+hn);CP[si].minY=p.y});
+ const hs=2000,f=fw(),r=rt();plat(p.x,p.y,p.z,hs,hs,MF);const wc=V(p.x,p.y,p.z).addScaledVector(f,hs*.8);wall(wc.clone().addScaledVector(r,-hs*.7),wc.clone().addScaledVector(r,hs*.7),1200,MF);
+ FIN={x:p.x,y:p.y,z:p.z,hs};
+ let x0=0,x1=0,z0=0,z1=0;for(const q of[...CP.map(c=>({x:c.cx,z:c.cz})),FIN]){x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);z0=Math.min(z0,q.z);z1=Math.max(z1,q.z)}
+ const g=new THREE.OctahedronGeometry(1,0),m=new THREE.MeshLambertMaterial({color:M.sh,flatShading:true});let sd=7+mi*13;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647,ht=-FIN.y;
+ for(let i=0;i<110;i++){const o=new THREE.Mesh(g,m),e=rn()*4|0,u=rn(),d=3200+rn()*7000;o.position.set(e<2?x0+u*(x1-x0):(e==2?x0-d:x1+d),-rn()*ht+1500,e<2?(e?z1+d:z0-d):z0+u*(z1-z0));o.scale.set(200+rn()*500,400+rn()*1300,200+rn()*500);o.rotation.set(rn(),rn()*6,rn()*.4);world.add(o)}}
 // ---------- physics ----------
 const R=22,EYE=30,GRAV=800,JUMP=300,MAXS=320,AIRCAP=30,AACC=150,GACC=6,FRIC=5;
 const P={p:V(0,0,0),v:V(0,0,0),yaw:0,pitch:0,ground:false};let keys={},cp=0,T=0,running=false,done=false,state='menu',bests=(()=>{try{return JSON.parse(localStorage.getItem('skyridgeBests'))||{}}catch(e){return{}}})(),best=0,sens=+localStorage.getItem('skyridgeSens')||1;
@@ -102,15 +106,15 @@ function closest(p,a,b,c,o){ab.subVectors(b,a);ac.subVectors(c,a);ap.subVectors(
 function collide(){let g=false;const p=P.p;for(let it=0;it<3;it++){let hit=false;for(const t of TRI){if(p.x<t.mn.x||p.x>t.mx.x||p.y<t.mn.y||p.y>t.mx.y||p.z<t.mn.z||p.z>t.mx.z)continue;
     closest(p,t.a,t.b,t.c,out);tmp.subVectors(p,out);const d=tmp.length();if(d<R&&d>1e-6){tmp.multiplyScalar(1/d);p.addScaledVector(tmp,R-d);const vn=P.v.dot(tmp);if(vn<0)P.v.addScaledVector(tmp,-vn);if(tmp.y>.7)g=true;hit=true}}if(!hit)break}return g}
 function accel(wd,ws,acc,dt){const cur=P.v.dot(wd),add=ws-cur;if(add<=0)return;P.v.addScaledVector(wd,Math.min(acc*MAXS*dt,add))}
-function respawn(full){if(full){cp=0;T=0;running=false;done=false}const c=CP[cp];P.p.set(c.x,c.y+R+2,c.z);P.v.set(0,0,0);P.yaw=0;P.pitch=-.12;P.ground=false;dots()}
+function respawn(full){if(full){cp=0;T=0;running=false;done=false}const c=CP[cp];P.p.set(c.x,c.y+R+2,c.z);P.v.set(0,0,0);P.yaw=c.yaw;P.pitch=-.12;P.ground=false;dots()}
 function tick(dt){
   const f=(keys.KeyW?1:0)-(keys.KeyS?1:0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0);const wd=V(-Math.sin(P.yaw)*f+Math.cos(P.yaw)*s,0,-Math.cos(P.yaw)*f-Math.sin(P.yaw)*s);const has=wd.lengthSq()>0;if(has)wd.normalize();
   if(P.ground){if(keys.Space){P.v.y=JUMP;P.ground=false}else{const sp=Math.hypot(P.v.x,P.v.z);if(sp>0){const drop=Math.max(sp,100)*FRIC*dt,k=Math.max(0,sp-drop)/sp;P.v.x*=k;P.v.z*=k}if(has)accel(wd,MAXS,GACC,dt)}}
   if(!P.ground){if(has)accel(wd,AIRCAP,AACC,dt);P.v.y-=GRAV*dt}
   const n=Math.max(1,Math.ceil(P.v.length()*dt/9));let g=false;for(let i=0;i<n;i++){P.p.addScaledVector(P.v,dt/n);if(collide())g=true}P.ground=g&&P.v.y<=60;
-  if(!running&&!done&&(P.p.z<CP[0].zEdge-2*300+40||Math.hypot(P.v.x,P.v.z)>20))running=true;if(running&&!done)T+=dt;
-  if(cp<CP.length-1&&P.p.z<CP[cp+1].zEdge-200&&P.p.y>CP[cp+1].y-100&&P.ground){cp++;dots();flash('Checkpoint '+cp)}
-  if(!done&&P.ground&&P.p.z<FIN.z0&&P.p.z>FIN.z1&&Math.abs(P.p.y-R-FIN.y)<40){done=true;running=false;finish()}
+  if(!running&&!done&&Math.hypot(P.v.x,P.v.z)>20)running=true;if(running&&!done)T+=dt;
+  const on=q=>P.ground&&Math.abs(P.p.x-(q.cx??q.x))<q.hs&&Math.abs(P.p.z-(q.cz??q.z))<q.hs&&Math.abs(P.p.y-R-q.y)<40;if(cp<CP.length-1&&on(CP[cp+1])){cp++;dots();flash('Checkpoint '+cp)}
+  if(!done&&on(FIN)){done=true;running=false;finish()}
   const floor=(cp<CP.length?CP[cp].minY:FIN.y)-1300;if(P.p.y<floor){respawn(false);flash('Back to checkpoint')}}
 // ---------- ui ----------
 const fmt=t=>{const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(3)};
@@ -131,7 +135,7 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.1,(now-last)/1
 {const o=+localStorage.getItem('skyridgeBest');if(o&&!bests[0]){bests[0]=o;localStorage.setItem('skyridgeBests',JSON.stringify(bests))}}
 function selectMap(i){buildMap(i);best=bests[i]||0;respawn(true);$('fin').style.display='none';localStorage.setItem('skyridgeMap',i);renderMaps();$('go').textContent='PLAY'}
 function renderMaps(){const e=$('maps');e.innerHTML='';MAPS.forEach((M,i)=>{const d=document.createElement('div');d.className='mp'+(i==mapI?' sel':'');d.style.background='linear-gradient(160deg,'+M.sky[0]+','+M.sky[1]+' 70%,'+M.sky[2]+')';
-  d.innerHTML='<i style="background:'+M.r[1]+';border-color:'+M.r[2]+'"></i><b>'+M.n+'</b><small>'+M.d+' · '+M.st.length+' stages</small><small>Best: '+(bests[i]?fmt(bests[i]):'--')+'</small>';d.onclick=()=>selectMap(i);e.appendChild(d)})}
+  d.innerHTML='<i style="background:'+M.r[1]+';border-color:'+M.r[2]+'"></i><b>'+M.n+'</b><small>'+M.d+' · '+M.st.length+' stages</small><small>'+M.t+'</small><small>Best: '+(bests[i]?fmt(bests[i]):'--')+'</small>';d.onclick=()=>selectMap(i);e.appendChild(d)})}
 selectMap(Math.min(MAPS.length-1,+localStorage.getItem('skyridgeMap')||0));requestAnimationFrame(frame);
-window.SK={P,selectMap,MAPS,RAMPS,keys:()=>keys,setKeys(k){keys=k},tick,respawn,CP,FIN,get st(){return{cp,T,done,running,x:P.p.x,y:P.p.y,z:P.p.z,sp:Math.hypot(P.v.x,P.v.z),g:P.ground}},sim(fn,secs){for(let i=0;i<secs*100;i++){fn(i/100);tick(.01)}return this.st},setState(s){state=s}};
+window.SK={P,selectMap,MAPS,RAMPS,get FIN(){return FIN},keys:()=>keys,setKeys(k){keys=k},tick,respawn,CP,get st(){return{cp,T,done,running,x:P.p.x,y:P.p.y,z:P.p.z,sp:Math.hypot(P.v.x,P.v.z),g:P.ground}},sim(fn,secs){for(let i=0;i<secs*100;i++){fn(i/100);tick(.01)}return this.st},setState(s){state=s}};
 </script></body></html>
