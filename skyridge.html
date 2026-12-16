@@ -21,8 +21,8 @@ canvas{display:block}
 #menu label{font-size:15px}kbd{background:#2a1648;border-radius:5px;padding:2px 7px;border:1px solid #5ce1e6}
 #maps{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:860px;padding:0 10px}
 .mp{width:180px;padding:8px 8px;border-radius:14px;border:4px solid transparent;cursor:pointer;display:flex;flex-direction:column;gap:3px;align-items:center;box-shadow:0 4px 0 #1a0d30;text-shadow:0 2px 0 rgba(0,0,0,.6)}
-.mp.sel{border-color:#ffd166}.mp b{font-size:19px}.mp small{font-size:13px}
-.mp i{width:70px;height:34px;clip-path:polygon(50% 0,100% 100%,0 100%);border-bottom:4px solid;margin-bottom:4px}
+.mp .df{display:flex;align-items:center;gap:6px;font-weight:700;font-size:14px}.mp .df u{width:13px;height:13px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 2px rgba(0,0,0,.6)}.mp.sel{border-color:#ffd166}.mp b{font-size:19px}.mp small{font-size:13px}
+.mp i{width:70px;height:34px;border-radius:50% 50% 0 0/100% 100% 0 0;border-bottom:4px solid;margin-bottom:4px}
 #fin{font-size:26px;color:#fff;display:none}
 </style></head><body>
 <canvas id="c"></canvas>
@@ -55,10 +55,13 @@ function addTri(a,b,c){const mn=a.clone().min(b).min(c).addScalar(-40),mx=a.clon
 const RAMPS=[];function ridge(pts,pf,meta){const n=pts.length,D=[],m=pf.p.length;for(let i=0;i<n-1;i++)D.push(pts[i+1].clone().sub(pts[i]).setY(0).normalize());
   const G=[];for(let i=0;i<n;i++){const d=(D[i-1]||D[i]).clone().add(D[i]||D[i-1]).normalize(),side=V(-d.z,0,d.x);G.push(pf.p.map(([o,y])=>pts[i].clone().addScaledVector(side,o).setY(pts[i].y+y)))}
   const q=[];for(let i=0;i<n-1;i++){RAMPS.push({p0:pts[i].clone(),p1:pts[i+1].clone(),...meta});for(let k=0;k<m-1;k++)q.push([G[i][k],G[i+1][k],G[i+1][k+1],G[i][k+1]])}
-  if(pf.cap){const lo=Math.min(...pf.p.map(v=>v[1])),mo=(pf.p[0][0]+pf.p[m-1][0])/2,s0=V(-D[0].z,0,D[0].x),nose=pts[0].clone().addScaledVector(D[0],-700).addScaledVector(s0,mo).setY(pts[0].y+lo),e=n-1;
-   for(let k=0;k<m-1;k++)q.push([nose,G[0][k],G[0][k+1],G[0][k+1].clone()]);q.push([G[0][0],G[0][m-1],nose,nose.clone()],[G[e][0],G[e][1],G[e][2],G[e][2].clone()])}addQuads(q,MR)}
-function prof(t,w,h,sd){if(t=='W')return{w:w*1.2,cap:1,p:sd>0?[[0,-h*1.3],[0,0],[w*1.2,-h*1.3]]:[[-w*1.2,-h*1.3],[0,0],[0,-h*1.3]]};
-  if(t=='C')return{w,cap:0,p:[[-w-30,-h-90],[-w,0],[0,-h],[w,0],[w+30,-h-90]]};const k=t=='S'?[.6,1]:t=='F'?[1.5,1.35]:[1,1];return{w:w*k[0],cap:1,p:[[-w*k[0],-h*k[1]],[0,0],[w*k[0],-h*k[1]]]}}
+  if(pf.cap){const lo=Math.min(...pf.p.map(v=>v[1])),mo=(pf.p[0][0]+pf.p[m-1][0])/2;for(const[e,dd]of[[0,D[0]],[n-1,D[n-2]]]){const sv=V(-dd.z,0,dd.x),cen=pts[e].clone().addScaledVector(sv,mo).setY(pts[e].y+lo);
+   for(let k=0;k<m-1;k++)q.push(e?[cen,G[e][k+1],G[e][k],G[e][k].clone()]:[cen,G[e][k],G[e][k+1],G[e][k+1].clone()])}}addQuads(q,MR)}
+const CU=[.12,.3,.6,1],cy=u=>Math.pow(u,.8);
+function prof(t,w,h,sd){const L=(W,H)=>CU.slice().reverse().map(u=>[-W*u,-H*cy(u)]),Rr=(W,H)=>CU.map(u=>[W*u,-H*cy(u)]);
+  if(t=='W')return{w:w*1.2,cap:1,p:sd>0?[[0,-h*1.3],[0,0],...Rr(w*1.2,h*1.3)]:[...L(w*1.2,h*1.3),[0,0],[0,-h*1.3]]};
+  if(t=='C')return{w,cap:0,p:[[-w-30,-h-90],[-w,0],...CU.slice(0,3).reverse().map(u=>[-w*(1-u),-h*cy(u)]),[0,-h],...CU.slice(0,3).map(u=>[w*(1-u),-h*cy(u)]),[w,0],[w+30,-h-90]]};
+  const k=t=='S'?[.6,1]:t=='F'?[1.5,1.35]:[1,1];return{w:w*k[0],cap:1,p:[...L(w*k[0],h*k[1]),[0,0],...Rr(w*k[0],h*k[1])]}}
 function plat(cx,y,cz,hw,hd,mat,th=60){const a=V(cx-hw,y,cz-hd),b=V(cx+hw,y,cz-hd),c=V(cx+hw,y,cz+hd),d=V(cx-hw,y,cz+hd),lo=p=>p.clone().setY(y-th);
   addQuads([[d,c,b,a],[a,b,lo(b),lo(a)],[b,c,lo(c),lo(b)],[c,d,lo(d),lo(c)],[d,a,lo(a),lo(d)],[lo(a),lo(b),lo(c),lo(d)]],mat)}
 function wall(a,b,h,mat){const up=p=>p.clone().setY(p.y+h);addQuads([[a,b,up(b),up(a)]],mat)}
@@ -101,14 +104,20 @@ const MAPS=[
   st:[{sh:'W',s:[{sd:1,L:2000,drop:700},{gap:700,dx:400,sd:-1,L:1800,drop:640},{gap:700,dx:-400,sd:1,L:1800,drop:640},{gap:700,dx:400,sd:-1,L:1800,drop:640}]},
    {h:3,sh:'C',s:[{L:1200,drop:420},{L:3600,drop:1300,curve:-1.5},{gap:760,dx:180,sh:'R',L:2200,drop:760}]},
    {h:2,sh:'S',s:[{L:1000,drop:350},{L:3800,drop:1250,curve:1.1},{gap:760,dx:-220,L:1600,drop:560},{gap:760,dx:220,L:1600,drop:560}]},
-   {h:1,sh:'F',s:[{L:4000,drop:1500},{gap:820,dx:500,L:1800,drop:640},{gap:820,dx:-500,L:2200,drop:760}]}]}];
+   {h:1,sh:'F',s:[{L:4000,drop:1500},{gap:820,dx:500,L:1800,drop:640},{gap:820,dx:-500,L:2200,drop:760}]}]},
+ {n:'Storm Peak',d:'Impossible',t:'Thin spines, long gaps, tight spiral',w:240,h:420,deco:'shard',sky:['#0b0b14','#2a2140','#6a3fa0'],r:['#4a3a6a','#6a52a0','#c9a0ff'],p:['#231a3a','#34285a','#c9a0ff'],f:['#ffd166','#ffe29a','#c9962e'],sh:0xb080ff,
+  st:[{sh:'S',s:[{L:2000,drop:700},{gap:800,dx:180,L:1600,drop:560},{gap:800,dx:-180,L:1600,drop:560},{gap:800,dx:180,L:1600,drop:560}]},
+   {h:1,sh:'W',s:[{sd:-1,L:1800,drop:640},{gap:760,dx:-320,sd:1,L:1600,drop:560},{gap:760,dx:320,sd:-1,L:1600,drop:560},{gap:760,dx:-320,sd:1,L:1600,drop:560}]},
+   {h:2,sh:'C',s:[{L:1000,drop:360},{L:3200,drop:1150,curve:1.6},{L:3200,drop:1150,curve:-1.6}]},
+   {h:3,sh:'R',s:[{L:1200,drop:420},{L:3600,drop:1250,curve:-1.3},{gap:800,dx:240,sh:'S',L:1600,drop:560},{gap:800,dx:-180,sh:'S',L:1600,drop:560}]},
+   {h:0,sh:'F',s:[{L:3600,drop:1400},{gap:860,dx:430,L:1800,drop:640},{gap:860,dx:-300,sh:'S',L:2000,drop:700}]}]}];
 const CP=[];let FIN=null,mapI=0;const lam=c=>new THREE.MeshLambertMaterial({color:c,flatShading:true});
 function deco(kind,x,y,z,k,M){const add=(g,c,px,py,pz,rx=0,ry=0,rz=0)=>{const o=new THREE.Mesh(g,lam(c));o.position.set(x+px*k,y+py*k,z+pz*k);o.rotation.set(rx,ry,rz);o.scale.setScalar(k);world.add(o);return o};
  if(kind=='palm'){add(new THREE.CylinderGeometry(9,15,300,6),0x8a5a2a,10,150,0,0,0,-.08);for(let i=0;i<7;i++){const a=i*.9;add(new THREE.ConeGeometry(26,210,4),i%2?0x2e9e4a:0x3fb85a,22+Math.cos(a)*80,285,Math.sin(a)*80,Math.sin(a)*1.9,0,-Math.cos(a)*1.9)}add(new THREE.SphereGeometry(16,6,5),0x6a3a1a,22,290,0)}
  else if(kind=='pine'){add(new THREE.CylinderGeometry(14,18,90,6),0x5a3a1e,0,45,0);[[110,170,150],[85,150,250],[58,130,340]].forEach(([r,h,py],i)=>add(new THREE.ConeGeometry(r,h,7),i%2?0x1f6a34:0x2a8040,0,py,0))}
  else if(kind=='cactus'){add(new THREE.CylinderGeometry(26,28,280,7),0x3f8a4a,0,140,0);add(new THREE.CylinderGeometry(15,15,110,6),0x4a9a56,-58,190,0);add(new THREE.CylinderGeometry(15,15,60,6),0x4a9a56,-34,150,0,0,0,1.57);add(new THREE.CylinderGeometry(15,15,90,6),0x4a9a56,56,150,0);add(new THREE.CylinderGeometry(15,15,56,6),0x4a9a56,32,118,0,0,0,1.57)}
  else if(kind=='planet'){const c=[0xff8a5c,0x5ce1e6,0xc98aff,0xffd166][(Math.abs(x+z)|0)%4];add(new THREE.SphereGeometry(150,14,10),c,0,150,0);add(new THREE.TorusGeometry(250,14,4,24),0xffffff,0,150,0,1.3,0,.3)}
- else{const o=add(new THREE.OctahedronGeometry(1,0),M.sh,0,150,0,x%3,z%6,.3);o.scale.set(70*k,190*k,70*k)}}
+ else{[[95,70,0,0],[70,185,18,-10],[48,275,-8,12]].forEach(([r,py,px,pz],i)=>add(new THREE.DodecahedronGeometry(r,0),M.sh,px,py,pz,x%3+i,z%6+i*2,.3))}}
 function buildMap(mi){mapI=mi;const M=MAPS[mi];for(const o of[...world.children]){world.remove(o);o.geometry.dispose();if(o.material!=MR&&o.material!=MP&&o.material!=MF)o.material.dispose()}for(const m of[MR,MP,MF])if(m){m.map.dispose();m.dispose()}
  TRI.length=0;RAMPS.length=0;CP.length=0;MR=mkM(M.r);MP=mkM(M.p);MF=mkM(M.f);paintSky(...M.sky);
  let p=V(0,0,0),ang=0,pts=null,cur=null;const fw=()=>V(-Math.sin(ang),0,-Math.cos(ang)),rt=()=>V(Math.cos(ang),0,-Math.sin(ang)),flush=()=>{if(pts){ridge(pts,cur.pf,{cv:cur.cv,t:cur.t,sd:cur.sd,w:cur.pf.w});pts=null}};
@@ -168,8 +177,8 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.1,(now-last)/1
   $('time').textContent=fmt(T);$('sv').textContent=Math.round(Math.hypot(P.v.x,P.v.z));ren.render(scene,cam)}
 {const o=+localStorage.getItem('skyridgeBest');if(o&&!bests[0]){bests[0]=o;localStorage.setItem('skyridgeBests',JSON.stringify(bests))}}
 function selectMap(i){buildMap(i);best=bests[i]||0;respawn(true);$('fin').style.display='none';localStorage.setItem('skyridgeMap',i);renderMaps();$('go').textContent='PLAY'}
-function renderMaps(){const e=$('maps');e.innerHTML='';MAPS.forEach((M,i)=>{const d=document.createElement('div');d.className='mp'+(i==mapI?' sel':'');d.style.background='linear-gradient(160deg,'+M.sky[0]+','+M.sky[1]+' 70%,'+M.sky[2]+')';
-  d.innerHTML='<i style="background:'+M.r[1]+';border-color:'+M.r[2]+'"></i><b>'+M.n+'</b><small>'+M.d+' · '+M.st.length+' stages</small><small>'+M.t+'</small><small>Best: '+(bests[i]?fmt(bests[i]):'--')+'</small>';d.onclick=()=>selectMap(i);e.appendChild(d)})}
+const DC={Easy:'#3ddc5a',Medium:'#ffd92e',Hard:'#ff8a1f',Expert:'#ff3b3b',Impossible:'#a64dff'};function renderMaps(){const e=$('maps');e.innerHTML='';MAPS.forEach((M,i)=>{const d=document.createElement('div');d.className='mp'+(i==mapI?' sel':'');d.style.background='linear-gradient(160deg,'+M.sky[0]+','+M.sky[1]+' 70%,'+M.sky[2]+')';
+  d.innerHTML='<i style="background:'+M.r[1]+';border-color:'+M.r[2]+'"></i><b>'+M.n+'</b><small class="df"><u style="background:'+DC[M.d]+'"></u>'+M.d+'</small><small>'+M.st.length+' stages</small><small>'+M.t+'</small><small>Best: '+(bests[i]?fmt(bests[i]):'--')+'</small>';d.onclick=()=>selectMap(i);e.appendChild(d)})}
 selectMap(Math.min(MAPS.length-1,+localStorage.getItem('skyridgeMap')||0));requestAnimationFrame(frame);
 window.SK={P,selectMap,MAPS,RAMPS,get FIN(){return FIN},keys:()=>keys,setKeys(k){keys=k},tick,respawn,CP,get st(){return{cp,T,done,running,x:P.p.x,y:P.p.y,z:P.p.z,sp:Math.hypot(P.v.x,P.v.z),g:P.ground}},sim(fn,secs){for(let i=0;i<secs*100;i++){fn(i/100);tick(.01)}return this.st},setState(s){state=s}};
 </script></body></html>
