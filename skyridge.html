@@ -28,16 +28,45 @@ canvas{display:block}
 .mp .df{display:flex;align-items:center;gap:6px;font-weight:700;font-size:14px}.mp .df u{width:13px;height:13px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 2px rgba(0,0,0,.6)}.mp.sel{border-color:#ffd166}.mp b{font-size:19px}.mp small{font-size:13px}
 .mp i{width:70px;height:34px;border-radius:50% 50% 0 0/100% 100% 0 0;border-bottom:4px solid;margin-bottom:4px}
 #fin{font-size:26px;color:#fff;display:none}
+
+#ed{position:fixed;inset:0;background:#1a0d30fa;display:none;align-items:flex-start;justify-content:safe center;overflow-y:auto;padding:20px 0;z-index:6}
+#ed>div{display:flex;flex-direction:column;gap:12px;align-items:center;max-width:860px;width:94%}
+#ed h2{margin:0;font-size:34px;color:#ffd166}
+#ed button{font:inherit;font-size:16px;font-weight:bold;padding:8px 20px;border-radius:10px;border:0;background:#ffd166;color:#2a1648;cursor:pointer;box-shadow:0 4px 0 #b3862b}
+#ed button.alt{background:#5ce1e6;box-shadow:0 4px 0 #2a8f93}
+#ed input,#ed select{font:inherit;font-size:15px;background:#2a1648;color:#fff;border:1px solid #5ce1e6;border-radius:7px;padding:4px 7px}
+#ed .erow{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center}
+#ed label{font-size:14px;display:flex;align-items:center;gap:5px}
+#pieces{display:flex;flex-direction:column;gap:6px;width:100%;max-height:44vh;overflow-y:auto;padding:4px}
+.pc{display:flex;gap:7px;align-items:center;background:rgba(60,30,100,.55);border:2px solid #5ce1e6aa;border-radius:10px;padding:6px 9px;flex-wrap:wrap}
+.pc b{min-width:110px;font-size:15px;color:#ffd166}
+.pc input{width:56px;font-size:13px;padding:2px 4px}
+.pc .mv{font-size:13px;padding:3px 8px}
+.pc .del{background:#ff5a5a;box-shadow:0 4px 0 #a02020;font-size:13px;padding:3px 10px}
+#addmenu{display:none;flex-wrap:wrap;gap:8px;justify-content:center;background:rgba(20,10,40,.8);padding:10px;border-radius:12px;border:2px solid #ff8a5c;max-width:700px}
+#addmenu button{font-size:14px;padding:7px 13px}
+.mp .ct{font-size:11px;color:#ffd166;letter-spacing:1px}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud"><div id="stage">Stage 1</div><div id="dots"></div><div id="best">Best: --</div><div id="x"></div><div id="msg"></div><div id="time">0:00.000</div><div id="spd"><b id="sv">0</b> u/s</div></div>
 <div id="menu"><h1>SKY<span>RIDGE</span></h1><div id="fin"></div><div id="maps"></div>
-<div class="row"><button id="go">PLAY</button><button id="sb" class="alt">SETTINGS</button></div></div>
+<div class="row"><button id="go">PLAY</button><button id="cb" class="alt">CREATE</button><button id="sb" class="alt">SETTINGS</button></div></div>
 <div id="set"><div><h2>Settings</h2>
 <p>Slide along the slanted ramps to build speed. The timer starts when you leave the start platform. Land on a slope, then hold <kbd>A</kbd> or <kbd>D</kbd> <b>towards the slope</b> and steer with the mouse. Don't press <kbd>W</kbd> on the slopes. In a chute, just steer down the middle.</p>
 <p><kbd>WASD</kbd> move &nbsp; <kbd>Mouse</kbd> look &nbsp; <kbd>Space</kbd> jump (hold to keep hopping) &nbsp; <kbd>R</kbd> restart &nbsp; <kbd>E</kbd> back to checkpoint</p>
 <label>Mouse sensitivity <input id="sens" type="range" min="0.3" max="3" step="0.1" value="1"></label>
 <button id="sx">BACK</button></div></div>
+<div id="ed"><div><h2>Create Level</h2>
+<div class="erow"><label>Name <input id="edname" maxlength="24" value="My Level"></label>
+<label>Difficulty <select id="eddiff"><option>Easy</option><option selected>Medium</option><option>Hard</option><option>Expert</option><option>Impossible</option></select></label>
+<label>Theme <select id="edtheme"></select></label></div>
+<div class="erow"><label>Edit saved <select id="edload"><option value="-1">-- new level --</option></select></label><button id="eddel" class="alt">DELETE</button></div>
+<div id="pieces"></div>
+<div class="erow"><button id="edadd">+ ADD PIECE</button></div>
+<div id="addmenu"></div>
+<div id="ederr" style="color:#ff8a8a;font-size:15px;min-height:20px"></div>
+<div class="erow"><button id="edsave">SAVE LEVEL</button><button id="edtest" class="alt">SAVE &amp; PLAY</button><button id="edback" class="alt">BACK</button></div>
+</div></div>
 <script src="three.min.js"></script>
 <script>
 const $=i=>document.getElementById(i);
@@ -116,7 +145,20 @@ const MAPS=[
    {h:1,sh:'W',s:[{sd:-1,L:1800,drop:640},{gap:760,dx:-380,sd:1,L:1600,drop:560},{gap:760,dx:380,sd:-1,L:1600,drop:560},{gap:760,dx:-380,sd:1,L:1600,drop:560}]},
    {h:2,sh:'C',s:[{L:1000,drop:360},{L:3200,drop:1150,curve:1.6},{L:3200,drop:1150,curve:-1.6}]},
    {h:3,sh:'R',s:[{L:1200,drop:420},{L:3600,drop:1250,curve:-1.3},{gap:800,dx:240,sh:'S',L:1600,drop:560},{gap:720,dx:-180,sh:'S',L:2000,drop:700}]},
-   {h:0,sh:'F',s:[{L:3600,drop:1400},{gap:860,dx:430,L:1800,drop:640},{gap:860,dx:-300,sh:'S',L:2000,drop:700}]}]}];
+   {h:0,sh:'F',s:[{L:3600,drop:1400},{gap:860,dx:430,L:1800,drop:640},{gap:860,dx:-300,sh:'S',L:2000,drop:700}]}]},
+ {n:'Candy Clouds',d:'Easy',t:'Soft wide slopes',w:470,h:600,deco:'shard',sky:['#5a3a8a','#ff9ed2','#fff0f8'],r:['#ffd6e8','#ffe8f3','#ff9ec4'],p:['#8a6ac4','#9a7ad4','#5a4090'],f:['#9ef0d2','#c2ffe8','#5ac49e'],sh:0xffd6f0,
+  st:[{sh:'F',s:[{L:3400,drop:950},{gap:400,L:3400,drop:950}]},
+   {sh:'C',s:[{L:2200,drop:750},{L:3600,drop:1100,curve:.7},{L:3600,drop:1100,curve:-.7}]},
+   {sh:'R',s:[{L:3000,drop:900},{gap:440,dx:420,L:3000,drop:900},{gap:440,dx:-420,L:3000,drop:900}]}]},
+ {n:'Autumn Woods',d:'Medium',t:'Zigzag through the trees',w:400,h:560,deco:'pine',sky:['#3a1c08','#c96a2a','#ffe0a8'],r:['#c96a2a','#e08038','#8a4416'],p:['#5a6e2a','#6e8434','#3a4a18'],f:['#e0b040','#f2c95c','#a87a1c'],sh:0xd88a3a,
+  st:[{sh:'R',s:[{L:2000,drop:650},{gap:480,dx:450,L:2400,drop:800},{gap:480,dx:-450,L:2400,drop:800}]},
+   {h:1,sh:'S',s:[{L:1400,drop:480},{L:4000,drop:1250,curve:1.2}]},
+   {h:3,sh:'C',s:[{L:1600,drop:520},{L:3400,drop:1100,curve:-1.1},{gap:500,L:2000,drop:650}]}]},
+ {n:'Aurora Ice',d:'Expert',t:'Frozen walls and tight turns',w:280,h:470,deco:'shard',sky:['#02081a','#0a3a4a','#39ffb0'],r:['#bfeeff','#e0f8ff','#39d8c8'],p:['#1a4a5a','#245e70','#0a2a38'],f:['#8affc4','#c2ffe2','#2a9e70'],sh:0x9ae8ff,
+  st:[{sh:'W',s:[{sd:1,L:2200,drop:750},{gap:680,dx:380,sd:-1,L:1800,drop:640},{gap:680,dx:-380,sd:1,L:1800,drop:640}]},
+   {h:3,sh:'S',s:[{L:1100,drop:380},{L:3800,drop:1300,curve:-1.4},{gap:740,L:1700,drop:600}]},
+   {h:0,sh:'C',s:[{L:1100,drop:380},{L:3400,drop:1200,curve:1.5},{gap:740,dx:160,sh:'R',L:2400,drop:850}]}]}];
+
 for(const M of MAPS){M.w*=1.4;M.h*=1.4;for(const S of M.st)for(const q of S.s){q.L*=1.3;q.drop*=1.3;if(q.dx)q.dx*=1.4;if(q.gap)q.gap*=1.0}}
 const CP=[];let FIN=null,mapI=0;const lam=c=>new THREE.MeshLambertMaterial({color:c,flatShading:true});
 function deco(kind,x,y,z,k,M){const add=(g,c,px,py,pz,rx=0,ry=0,rz=0)=>{const o=new THREE.Mesh(g,lam(c));o.position.set(x+px*k,y+py*k,z+pz*k);o.rotation.set(rx,ry,rz);o.scale.setScalar(k);world.add(o);return o};
@@ -185,7 +227,109 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.1,(now-last)/1
 {const o=+localStorage.getItem('skyridgeBest');if(o&&!bests[0]){bests[0]=o;localStorage.setItem('skyridgeBests',JSON.stringify(bests))}}
 function selectMap(i){buildMap(i);best=bests[i]||0;respawn(true);$('fin').style.display='none';localStorage.setItem('skyridgeMap',i);renderMaps();$('go').textContent='PLAY'}
 const DC={Easy:'#3ddc5a',Medium:'#ffd92e',Hard:'#ff8a1f',Expert:'#ff3b3b',Impossible:'#a64dff'};function renderMaps(){const e=$('maps');e.innerHTML='';MAPS.forEach((M,i)=>{const d=document.createElement('div');d.className='mp'+(i==mapI?' sel':'');d.style.background='linear-gradient(160deg,'+M.sky[0]+','+M.sky[1]+' 70%,'+M.sky[2]+')';
-  d.innerHTML='<i style="background:'+M.r[1]+';border-color:'+M.r[2]+'"></i><b>'+M.n+'</b><small class="df"><u style="background:'+DC[M.d]+'"></u>'+M.d+'</small><small>'+M.st.length+' stages</small><small>'+M.t+'</small><small>Best: '+(bests[i]?fmt(bests[i]):'--')+'</small>';d.onclick=()=>selectMap(i);e.appendChild(d)})}
+  d.innerHTML='<i style="background:'+M.r[1]+';border-color:'+M.r[2]+'"></i><b>'+M.n+'</b>'+(M.custom?'<span class=\'ct\'>CUSTOM</span>':'')+'<small class="df"><u style="background:'+DC[M.d]+'"></u>'+M.d+'</small><small>'+M.st.length+' stages</small><small>'+M.t+'</small><small>Best: '+(bests[i]?fmt(bests[i]):'--')+'</small>';d.onclick=()=>selectMap(i);e.appendChild(d)})}
+
+// ---------- level editor ----------
+const RTYPES=[['R','Ridge'],['S','Narrow Spine'],['F','Wide Roof'],['W+','Wall Right'],['W-','Wall Left'],['C','Chute']];
+const PNAMES={spawn:'Player Spawn',finish:'Finish',cp:'Checkpoint',R:'Ridge',S:'Narrow Spine',F:'Wide Roof','W+':'Wall Right','W-':'Wall Left',C:'Chute'};
+function piecesToMap(def){
+ const th=MAPS[def.theme]||MAPS[0];
+ const M={n:def.name||'Custom',d:def.diff||'Medium',t:'Your custom level',w:th.w,h:th.h,deco:th.deco,sky:[...th.sky],r:[...th.r],p:[...th.p],f:[...th.f],sh:th.sh,custom:1,st:[]};
+ if(th.water)M.water=th.water;
+ let ang=0,stageStart=0,segs=[];
+ const close=()=>{if(segs.length){M.st.push({h:stageStart/(Math.PI/2),sh:segs[0].sh=='W+'||segs[0].sh=='W-'?'W':segs[0].sh,s:segs});segs=[]}};
+ for(const pc of def.pieces){
+  if(pc.t=='spawn'||pc.t=='finish')continue;
+  if(pc.t=='cp'){close();stageStart=ang;continue}
+  const t=pc.t=='W+'||pc.t=='W-'?'W':pc.t;
+  const seg={sh:t,L:pc.L*1.3,drop:pc.drop*1.3};
+  if(pc.t=='W+')seg.sd=1;if(pc.t=='W-')seg.sd=-1;
+  if(pc.gap)seg.gap=pc.gap;
+  if(pc.dx)seg.dx=pc.dx*1.4;
+  if(pc.curve)seg.curve=pc.curve;
+  if(pc.turn)seg.turn=pc.turn;
+  segs.push(seg);
+  ang+=(pc.turn||0)+(pc.curve||0);
+ }
+ close();
+ return M;
+}
+function customDefs(){try{return JSON.parse(localStorage.getItem('skyridgeCustom'))||[]}catch(e){return[]}}
+const NB=MAPS.length;
+function rebuildCustom(){
+ MAPS.length=NB;
+ for(const d of customDefs()){try{MAPS.push(piecesToMap(d))}catch(e){}}
+ renderMaps();
+}
+let ED={name:'My Level',diff:'Medium',theme:0,pieces:[{t:'spawn'},{t:'R',L:3400,drop:950},{t:'R',L:3400,drop:950,gap:420},{t:'finish'}]},edIdx=-1;
+function edErr(t){$('ederr').textContent=t||''}
+function defFromED(){return{name:ED.name,diff:ED.diff,theme:ED.theme,pieces:JSON.parse(JSON.stringify(ED.pieces))}}
+function validateED(){
+ const ts=ED.pieces.map(p=>p.t);
+ if(ts[0]!='spawn')return'The first piece must be a Player Spawn (use ADD PIECE).';
+ if(ts.filter(t=>t=='spawn').length>1)return'Only one Player Spawn allowed.';
+ if(ts[ts.length-1]!='finish')return'The last piece must be a Finish.';
+ if(ts.filter(t=>t=='finish').length>1)return'Only one Finish allowed.';
+ if(!ts.some(t=>['R','S','F','W+','W-','C'].includes(t)))return'Add at least one ramp piece.';
+ if(!ED.name.trim())return'Give your level a name.';
+ for(const p of ED.pieces)if(p.L!==undefined&&(!(p.L>=400)||!(p.drop>=80)))return'Ramp pieces need Length 400+ and Drop 80+.';
+ return'';
+}
+function renderPieces(){
+ const e=$('pieces');e.innerHTML='';
+ ED.pieces.forEach((p,i)=>{
+  const d=document.createElement('div');d.className='pc';
+  let h='<b>'+PNAMES[p.t]+'</b>';
+  if(p.L!==undefined)h='<b>'+PNAMES[p.t]+'</b>'+
+   '<label>Len <input data-k="L" type="number" step="100" value="'+p.L+'"></label>'+
+   '<label>Drop <input data-k="drop" type="number" step="50" value="'+p.drop+'"></label>'+
+   '<label>Gap <input data-k="gap" type="number" step="40" value="'+(p.gap||0)+'"></label>'+
+   '<label>Side <input data-k="dx" type="number" step="40" value="'+(p.dx||0)+'"></label>'+
+   '<label>Curve <input data-k="curve" type="number" step="0.1" value="'+(p.curve||0)+'"></label>'+
+   '<label>Turn <input data-k="turn" type="number" step="0.1" value="'+(p.turn||0)+'"></label>';
+  h+='<button class="mv up">&#9650;</button><button class="mv dn">&#9660;</button><button class="del">X</button>';
+  d.innerHTML=h;
+  d.querySelectorAll('input').forEach(inp=>inp.oninput=()=>{p[inp.dataset.k]=+inp.value});
+  d.querySelector('.up').onclick=()=>{if(i>0){ED.pieces.splice(i,1);ED.pieces.splice(i-1,0,p);renderPieces()}};
+  d.querySelector('.dn').onclick=()=>{if(i<ED.pieces.length-1){ED.pieces.splice(i,1);ED.pieces.splice(i+1,0,p);renderPieces()}};
+  d.querySelector('.del').onclick=()=>{ED.pieces.splice(i,1);renderPieces()};
+  e.appendChild(d);
+ });
+}
+function fillThemes(){const e=$('edtheme');e.innerHTML='';MAPS.slice(0,NB).forEach((M,i)=>{const o=document.createElement('option');o.value=i;o.textContent=M.n;e.appendChild(o)});e.value=ED.theme}
+function fillLoad(){const e=$('edload');e.innerHTML='<option value="-1">-- new level --</option>';customDefs().forEach((d,i)=>{const o=document.createElement('option');o.value=i;o.textContent=d.name;e.appendChild(o)});e.value=edIdx}
+function edOpen(){$('ed').style.display='flex';$('menu').style.display='none';fillThemes();fillLoad();renderPieces();edErr('')}
+$('cb').onclick=edOpen;
+$('edback').onclick=()=>{$('ed').style.display='none';$('menu').style.display='flex'};
+$('edname').oninput=e=>ED.name=e.target.value;
+$('eddiff').onchange=e=>ED.diff=e.target.value;
+$('edtheme').onchange=e=>ED.theme=+e.target.value;
+$('edload').onchange=e=>{edIdx=+e.target.value;if(edIdx>=0){const d=customDefs()[edIdx];ED=JSON.parse(JSON.stringify(d));if(!ED.theme)ED.theme=0;$('edname').value=ED.name;$('eddiff').value=ED.diff;fillThemes()}renderPieces()};
+$('eddel').onclick=()=>{if(edIdx<0){edErr('Pick a saved level above first.');return}const a=customDefs();a.splice(edIdx,1);localStorage.setItem('skyridgeCustom',JSON.stringify(a));edIdx=-1;rebuildCustom();fillLoad();edErr('Deleted.')};
+$('edadd').onclick=()=>{const m=$('addmenu');if(m.style.display=='flex'){m.style.display='none';return}
+ m.innerHTML='';m.style.display='flex';
+ const mk=(t,label)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{
+   let pc;
+   if(t=='spawn'||t=='finish'){pc={t};ED.pieces=ED.pieces.filter(p=>p.t!=t);if(t=='spawn')ED.pieces.unshift(pc);else ED.pieces.push(pc)}
+   else if(t=='cp'){pc={t};insert(pc)}
+   else{pc={t,L:3000,drop:900,gap:0,dx:0,curve:0,turn:0};insert(pc)}
+   renderPieces();m.style.display='none'};
+  m.appendChild(b)};
+ const insert=pc=>{const fi=ED.pieces.findIndex(p=>p.t=='finish');if(fi>=0&&ED.pieces[ED.pieces.length-1].t=='finish')ED.pieces.splice(fi,0,pc);else ED.pieces.push(pc)};
+ mk('spawn','Player Spawn');RTYPES.forEach(([t,l])=>mk(t,l));mk('cp','Checkpoint');mk('finish','Finish');
+};
+function edSave(){
+ const err=validateED();if(err){edErr(err);return -1}
+ const a=customDefs(),d=defFromED();
+ if(edIdx>=0)a[edIdx]=d;else{a.push(d);edIdx=a.length-1}
+ localStorage.setItem('skyridgeCustom',JSON.stringify(a));
+ rebuildCustom();fillLoad();edErr('');
+ return NB+edIdx;
+}
+$('edsave').onclick=()=>{const i=edSave();if(i>=0)edErr('Saved! It is now in the map list.')};
+$('edtest').onclick=()=>{const i=edSave();if(i<0)return;$('ed').style.display='none';selectMap(i);play()};
+rebuildCustom();
+
 selectMap(Math.min(MAPS.length-1,+localStorage.getItem('skyridgeMap')||0));requestAnimationFrame(frame);
-window.SK={P,selectMap,MAPS,RAMPS,get FIN(){return FIN},keys:()=>keys,setKeys(k){keys=k},tick,respawn,CP,get st(){return{cp,T,done,running,x:P.p.x,y:P.p.y,z:P.p.z,sp:Math.hypot(P.v.x,P.v.z),g:P.ground}},sim(fn,secs){for(let i=0;i<secs*100;i++){fn(i/100);tick(.01)}return this.st},setState(s){state=s}};
+window.SK={P,selectMap,MAPS,piecesToMap,rebuildCustom,customDefs,edSave:()=>edSave(),ED,setED(x){ED=x},RAMPS,get FIN(){return FIN},keys:()=>keys,setKeys(k){keys=k},tick,respawn,CP,get st(){return{cp,T,done,running,x:P.p.x,y:P.p.y,z:P.p.z,sp:Math.hypot(P.v.x,P.v.z),g:P.ground}},sim(fn,secs){for(let i=0;i<secs*100;i++){fn(i/100);tick(.01)}return this.st},setState(s){state=s}};
 </script></body></html>
