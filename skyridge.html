@@ -50,7 +50,7 @@ canvas{display:block}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud"><div id="stage">Stage 1</div><div id="dots"></div><div id="best">Best: --</div><div id="x"></div><div id="msg"></div><div id="time">0:00.000</div><div id="spd"><b id="sv">0</b> u/s</div></div>
-<div id="efly">Click the world to look around &middot; <kbd>WASD</kbd> fly &middot; <kbd>Space</kbd> up &middot; <kbd>Shift</kbd> down &middot; build with the panel on the left</div>
+<div id="efly"><kbd>WASD</kbd> fly &middot; <kbd>Space</kbd> up &middot; <kbd>Shift</kbd> down &middot; <kbd>Tab</kbd> use mouse / back to flying</div>
 <div id="menu"><h1>SKY<span>RIDGE</span></h1><div id="fin"></div><div id="maps"></div>
 <div class="row"><button id="go">PLAY</button><button id="cb" class="alt">CREATE</button><button id="sb" class="alt">SETTINGS</button></div></div>
 <div id="set"><div><h2>Settings</h2>
@@ -237,7 +237,12 @@ $('go').onclick=play;$('sb').onclick=()=>$('set').style.display='flex';$('sx').o
 $('c').addEventListener('click',()=>{if(state=='edit'&&!document.pointerLockElement){try{const r=$('c').requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(e){}}});
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&state=='play')showMenu()});
 addEventListener('mousemove',e=>{if((state!='play'&&state!='edit')||!document.pointerLockElement)return;P.yaw-=e.movementX*.0022*sens;P.pitch=Math.max(-1.5,Math.min(1.5,P.pitch-e.movementY*.0022*sens))});
-addEventListener('keydown',e=>{if(e.target.tagName=='INPUT')return;if(state!='play'&&state!='edit')return;if(e.code=='Space')e.preventDefault();keys[e.code]=1;if(state!='play')return;if(e.code=='KeyR'){respawn(true);$('fin').style.display='none'}if(e.code=='KeyE'&&!done)respawn(false)});
+addEventListener('keydown',e=>{if(e.target.tagName=='INPUT')return;if(state!='play'&&state!='edit')return;if(e.code=='Space'||e.code=='Tab')e.preventDefault();
+ if(state=='edit'&&e.code=='Tab'){
+  if(document.pointerLockElement)document.exitPointerLock();
+  else{try{const r=$('c').requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(x){}}
+  keys={};return}
+ keys[e.code]=1;if(state!='play')return;if(e.code=='KeyR'){respawn(true);$('fin').style.display='none'}if(e.code=='KeyE'&&!done)respawn(false)});
 addEventListener('keyup',e=>{keys[e.code]=0});addEventListener('blur',()=>keys={});
 let last=performance.now(),acc=0;const STEP=1/100;
 function frame(now){requestAnimationFrame(frame);let dt=Math.min(.1,(now-last)/1000);last=now;if(state=='play'){acc+=dt;while(acc>=STEP){tick(STEP);acc-=STEP}}if(state=='edit')flyTick(dt)
